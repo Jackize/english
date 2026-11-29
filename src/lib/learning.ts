@@ -363,12 +363,8 @@ export const getOverview = cache(async (userId?: string, levelCode?: LevelCode):
   );
   const targetLessons = Math.max(1, user?.dailyGoalLessons ?? 2);
   const targetMinutes = Math.max(1, user?.dailyGoalMinutes ?? 20);
-  const goalPercent = Math.min(
-    100,
-    Math.round(
-      Math.max(completedToday / targetLessons, completedMinutesToday / targetMinutes) * 100,
-    ),
-  );
+  // The goal is counted in lessons; minutes are shown for reference only.
+  const goalPercent = Math.min(100, Math.round((completedToday / targetLessons) * 100));
 
   const visibleLevels = levelCode
     ? levelOverviews.filter((level) => level.code === levelCode)
@@ -388,7 +384,7 @@ export const getOverview = cache(async (userId?: string, levelCode?: LevelCode):
       completedLessons: completedToday,
       completedMinutes: completedMinutesToday,
       percent: goalPercent,
-      done: goalPercent >= 100,
+      done: completedToday >= targetLessons,
     },
     onboarding: {
       completed: Boolean(user?.onboardedAt),

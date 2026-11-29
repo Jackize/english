@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>eng-growth</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div class="brand"><span class="dot" aria-hidden="true">🌱</span>eng-growth</div>
+      <div class="streak" id="streak" hidden></div>
+    </header>
+
+    <main id="app">
+      <p class="muted pad">Đang tải...</p>
+    </main>
+
+    <footer class="foot">
+      <label class="toggle">
+        <input type="checkbox" id="enabled" />
+        <span>Nhắc mỗi</span>
+        <select id="interval" aria-label="Chu kỳ nhắc">
+          <option value="15">15 phút</option>
+          <option value="30">30 phút</option>
+          <option value="60">60 phút</option>
+        </select>
+      </label>
+      <span class="muted small" id="next-alarm"></span>
+      <details class="dev">
+        <summary>Máy chủ</summary>
+        <input id="api-base" type="url" spellcheck="false" aria-label="Địa chỉ máy chủ" />
+      </details>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

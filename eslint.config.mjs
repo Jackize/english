@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Browser extension: plain MV3 scripts, not part of the Next build.
+    "extension/**",
   ]),
 ]);
 

@@ -56,9 +56,7 @@ export function DailyGoalCard({
           <span>
             {goal.done
               ? "Mục tiêu đã đạt. Nghỉ ngơi hoặc ôn thêm đều tốt."
-              : goal.completedLessons < goal.targetLessons
-                ? `Còn ${goal.targetLessons - goal.completedLessons} bài để chạm mục tiêu.`
-                : `Còn ${Math.max(0, goal.targetMinutes - goal.completedMinutes)} phút để chạm mục tiêu.`}
+              : `Còn ${goal.targetLessons - goal.completedLessons} bài để chạm mục tiêu.`}
           </span>
           <Link href="/daily" className="font-semibold text-brand hover:underline">
             Xem kế hoạch hôm nay

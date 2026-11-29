@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "eng-growth: nhắc học mỗi ngày",
+  "version": "0.1.0",
+  "description": "Nhắc bạn học và ôn tập từ eng-growth (english.sanbong.cloud) ngay trên trang đang xem.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "eng-growth"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "alarms",
+    "storage",
+    "tabs",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://english.sanbong.cloud/*",
+    "http://localhost:3000/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "overlay.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

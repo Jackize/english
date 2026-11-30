@@ -19,6 +19,6 @@
     </script>
     <script src="mock-chrome.js"></script>
     <script src="../overlay.js"></script>
-    <script>window.__egOverlay.open(new URLSearchParams(location.search).get("focus") || "lesson");</script>
+    <script>const q = new URLSearchParams(location.search); window.__egOverlay.open(q.get("focus") || "lesson", q.get("track") || undefined);</script>
   </body>
 </html>

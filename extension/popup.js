@@ -19,11 +19,6 @@ function h(tag, attrs, ...children) {
   return el;
 }
 
-async function openNow(focus) {
-  await chrome.runtime.sendMessage({ type: "eg:open-now", focus });
-  window.close();
-}
-
 function renderLoggedOut(apiBase) {
   app.replaceChildren(
     h(
@@ -43,8 +38,34 @@ function renderError() {
   );
 }
 
+async function openNow(focus, track) {
+  await chrome.runtime.sendMessage({ type: "eg:open-now", focus, track });
+  window.close();
+}
+
+/** Một dòng bài tiếp theo của một track, bấm để học ngay. */
+function lessonRow(lesson, track) {
+  const label = TRACK_LABEL[track];
+  if (!lesson) {
+    return h("div", { class: "lesson done" }, h("span", { class: "lesson-meta" }, label), h("span", { class: "lesson-title muted" }, "Đã học hết ở cấp độ này"));
+  }
+  const meta = [label, lesson.levelCode, lesson.day ? `Ngày ${lesson.day}` : null].filter(Boolean).join(" · ");
+  return h(
+    "button",
+    { class: "lesson", type: "button", onclick: () => openNow("lesson", track), "aria-label": `Học ${label}: ${lesson.title}` },
+    h("span", { class: "lesson-meta" }, meta),
+    h("span", { class: "lesson-title" }, lesson.title),
+    h("span", { class: "lesson-go", "aria-hidden": "true" }, "Học →"),
+  );
+}
+
 function render(data, apiBase) {
-  const { dailyGoal: goal, review, nextLesson, focus, streak } = data;
+  const { dailyGoal: goal, review, focus, streak } = data;
+  // Máy chủ cũ chỉ trả nextLesson: hiện nó ở đúng track.
+  const nextLessons = data.nextLessons ?? {
+    grammar: data.nextLesson?.track === "grammar" ? data.nextLesson : null,
+    vocabulary: data.nextLesson?.track === "vocabulary" ? data.nextLesson : null,
+  };
 
   const streakEl = document.getElementById("streak");
   streakEl.hidden = !(streak > 0);
@@ -57,9 +78,7 @@ function render(data, apiBase) {
     h("div", { class: "num" }, `${goal.percent}%`),
     h("div", { class: "bar" }, h("span", { style: `width:${goal.percent}%` })),
     h("div", { class: "sub" }, `${goal.completedLessons}/${goal.targetLessons} bài · ${goal.completedMinutes}/${goal.targetMinutes} phút`),
-    nextLesson
-      ? h("div", { class: "next" }, h("span", { class: "muted" }, `Bài tiếp theo · ${TRACK_LABEL[nextLesson.track]} ${nextLesson.levelCode}`), h("br"), h("b", null, nextLesson.title))
-      : null,
+    h("div", { class: "lessons" }, lessonRow(nextLessons.grammar, "grammar"), lessonRow(nextLessons.vocabulary, "vocabulary")),
   );
 
   const reviewCard = h(
@@ -70,18 +89,14 @@ function render(data, apiBase) {
     h("div", { class: "sub" }, `${review.dueVocab} từ vựng · ${review.dueQuestions} câu sai cần làm lại`),
   );
 
-  let primary;
-  if (focus === "lesson") primary = h("button", { class: "btn", type: "button", onclick: () => openNow("lesson") }, "Học bài tiếp theo →");
-  else if (focus === "review") primary = h("button", { class: "btn", type: "button", onclick: () => openNow("review") }, `Ôn ${review.total} mục →`);
-  else primary = h("p", { class: "sub", style: "text-align:center;margin:2px 0" }, "Hôm nay đã xong. Hẹn bạn ngày mai.");
+  const primary =
+    review.total > 0
+      ? h("button", { class: focus === "review" ? "btn" : "btn ghost", type: "button", onclick: () => openNow("review") }, `Ôn ${review.total} mục →`)
+      : focus === "done"
+        ? h("p", { class: "sub", style: "text-align:center;margin:2px 0" }, "Hôm nay đã xong. Hẹn bạn ngày mai.")
+        : null;
 
-  // Mục tiêu chưa xong vẫn cho ôn trước nếu người học muốn.
-  const secondary =
-    focus === "lesson" && review.total > 0
-      ? h("button", { class: "btn ghost", type: "button", onclick: () => openNow("review") }, `Ôn ${review.total} mục trước`)
-      : h("a", { class: "btn ghost", href: apiBase, target: "_blank" }, "Mở eng-growth");
-
-  app.replaceChildren(goalCard, reviewCard, primary, secondary);
+  app.replaceChildren(goalCard, reviewCard, primary, h("a", { class: "btn ghost", href: apiBase, target: "_blank" }, "Mở eng-growth"));
 }
 
 async function load() {

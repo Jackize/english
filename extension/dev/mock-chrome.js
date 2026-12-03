@@ -41,14 +41,18 @@
     questions: [{ id: "q3", prompt: "Từ “deadline” có nghĩa là gì?", order: 0, choices: [{ id: "x", label: "đồng nghiệp" }, { id: "y", label: "hạn chót" }] }],
   };
   correct.q3 = "y";
-  const lesson = track === "vocabulary" ? vocabLesson : grammarLesson;
+  let lesson = track === "vocabulary" ? vocabLesson : grammarLesson;
 
   const summary = {
     user: { name: "Bạn" }, streak: 6,
     dailyGoal: scenario === "lesson" ? { targetLessons: 2, targetMinutes: 20, completedLessons: 1, completedMinutes: 10, percent: 50, done: false }
                                      : { targetLessons: 2, targetMinutes: 20, completedLessons: 2, completedMinutes: 22, percent: 100, done: true },
     review: { dueVocab: 8, dueQuestions: 3, total: 11 },
-    nextLesson: { id: lesson.id, title: lesson.title, track: lesson.track, levelCode: "A1", levelName: "Hạt giống" },
+    nextLesson: { id: grammarLesson.id, title: grammarLesson.title, track: "grammar", levelCode: "A1", levelName: "Hạt giống", day: 3 },
+    nextLessons: {
+      grammar: { id: grammarLesson.id, title: grammarLesson.title, track: "grammar", levelCode: "A1", levelName: "Hạt giống", day: 3 },
+      vocabulary: { id: vocabLesson.id, title: vocabLesson.title, track: "vocabulary", levelCode: "A1", levelName: "Hạt giống", day: 2 },
+    },
     focus: scenario,
   };
 
@@ -65,7 +69,10 @@
   async function api(path, method, body) {
     await wait(250);
     if (path === "/api/ext/summary") return { ok: true, status: 200, data: summary };
-    if (path.startsWith("/api/ext/lessons/")) return { ok: true, status: 200, data: lesson };
+    if (path.startsWith("/api/ext/lessons/")) {
+      lesson = path.endsWith(vocabLesson.id) ? vocabLesson : grammarLesson;
+      return { ok: true, status: 200, data: lesson };
+    }
     if (path === "/api/ext/review") return { ok: true, status: 200, data: review };
     if (path.endsWith("/answer")) {
       const ok = correct[body.questionId] === body.choiceId;
@@ -91,7 +98,7 @@
         if (m.type === "eg:api") return api(m.path, m.method, m.body);
         if (m.type === "eg:summary") return { ok: true, status: 200, data: summary };
         if (m.type === "eg:next-alarm") return { at: Date.now() + 15 * 60000 };
-        if (m.type === "eg:open-now") { location.href = `preview.html?focus=${m.focus}&track=${track}`; return {}; }
+        if (m.type === "eg:open-now") { location.href = `preview.html?focus=${m.focus}&track=${m.track ?? ""}`; return {}; }
         return {};
       },
       onMessage: { addListener() {} },

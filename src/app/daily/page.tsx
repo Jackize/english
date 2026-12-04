@@ -1,14 +1,26 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
-import { getDailyPlan, type DailyDay, type DailyPlan, type DailyTask } from "@/lib/daily-plan";
+import { getDailyPlan, type DailyDay, type DailyTask } from "@/lib/daily-plan";
+import { getDailySkillUnits, pickDailySkill, type DailySkill } from "@/lib/daily-skill";
 import { getOverview } from "@/lib/learning";
+import {
+  getVocabReviewToday,
+  VOCAB_DAILY_REVIEW_MINUTES,
+  VOCAB_DAILY_REVIEW_TARGET,
+} from "@/lib/vocab-review";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DailyGoalCard } from "@/components/learning/DailyGoalCard";
+import { SKILL_LABEL, TodayPlan } from "@/components/learning/TodayPlan";
 import { ProgressBar } from "@/components/ui/Progress";
 
 const container = "mx-auto w-full max-w-[1120px] px-5 md:px-8";
-const WEEK_LENGTH = 5;
+const WEEK_LENGTH = 7;
+const WEEKDAYS = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+
+function formatDay(date: Date) {
+  return `${WEEKDAYS[date.getDay()]}, ${date.getDate()}/${date.getMonth() + 1}`;
+}
 
 export default async function DailyPage({
   searchParams,
@@ -22,6 +34,13 @@ export default async function DailyPage({
   const matchedLevel = overview.levels.find((level) => level.code === requested);
   const plan = getDailyPlan(overview, matchedLevel?.code ?? null);
   const activeCode = plan?.levelCode ?? matchedLevel?.code ?? null;
+  const userId = session?.user?.id;
+  const [review, skillUnits] = await Promise.all([
+    userId ? getVocabReviewToday(userId) : Promise.resolve(null),
+    plan ? getDailySkillUnits(plan.levelCode) : Promise.resolve(null),
+  ]);
+  const skillFor = (day: number) => (skillUnits ? pickDailySkill(skillUnits, day) : null);
+  const skill = plan?.currentDay ? skillFor(plan.currentDay.day) : null;
 
   const weeks = plan
     ? Array.from({ length: Math.ceil(plan.days.length / WEEK_LENGTH) }, (_, index) =>
@@ -37,6 +56,9 @@ export default async function DailyPage({
       ? requestedWeek - 1
       : currentWeekIndex;
   const week = weeks[weekIndex] ?? [];
+  // Ôn từ và kỹ năng không lưu lịch sử, nên chỉ hiện cho hôm nay và các ngày sau.
+  const weekSkills = week.map((day) => (day.date ? skillFor(day.day) : null));
+  const hasReview = Boolean(review && review.learned > 0);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -53,7 +75,7 @@ export default async function DailyPage({
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted md:text-base">
             {plan
-              ? `${plan.levelCode} có ${plan.totalDays} ngày học. Mỗi ngày gồm một bài ngữ pháp và một chủ đề từ vựng, khoảng ${plan.totalDays > 0 ? Math.round(plan.estimatedMinutes / plan.totalDays) : 0} phút.`
+              ? `Mục tiêu của bạn là ${plan.target} bài mỗi ngày, nên ${plan.levelCode} chia thành ${plan.totalDays} ngày. Mỗi ngày gồm ${[plan.split.grammar > 0 ? `${plan.split.grammar} bài ngữ pháp` : null, plan.split.vocabulary > 0 ? `${plan.split.vocabulary} bài từ vựng` : null].filter(Boolean).join(", ")}, ôn ${VOCAB_DAILY_REVIEW_TARGET} từ và một bài Reading hoặc Writing.`
               : "Chọn một cấp độ để xem kế hoạch học theo ngày."}
           </p>
 
@@ -109,7 +131,7 @@ export default async function DailyPage({
         {/* Today */}
         <section className={`${container} mt-6 md:mt-8`}>
           {plan && plan.currentDay ? (
-            <TodayCard plan={plan} day={plan.currentDay} />
+            <TodayPlan plan={plan} review={review} skill={skill} heading={`Ngày ${plan.currentDay.day}`} />
           ) : plan && plan.days.length > 0 ? (
             <div className="card-elevated p-7 text-center md:p-10">
               <div className="text-4xl">🎉</div>
@@ -151,6 +173,9 @@ export default async function DailyPage({
                   Tuần {weekIndex + 1}
                   <span className="ml-2 text-base font-semibold text-muted">
                     Ngày {week[0]?.day}–{week[week.length - 1]?.day}
+                    {week[0]?.date && week[week.length - 1]?.date
+                      ? ` · ${week[0].date.getDate()}/${week[0].date.getMonth() + 1}–${week[week.length - 1].date!.getDate()}/${week[week.length - 1].date!.getMonth() + 1}`
+                      : ""}
                   </span>
                 </h2>
               </div>
@@ -185,8 +210,13 @@ export default async function DailyPage({
             </nav>
 
             <ol className="card divide-y divide-line overflow-hidden">
-              {week.map((day) => (
-                <DayRow key={day.day} day={day} current={plan.currentDay?.day === day.day} />
+              {week.map((day, index) => (
+                <DayRow
+                  key={day.day}
+                  day={day}
+                  skill={weekSkills[index]}
+                  review={day.date !== null && hasReview}
+                />
               ))}
             </ol>
           </section>
@@ -197,8 +227,8 @@ export default async function DailyPage({
             <div>
               <div className="text-sm font-semibold text-ink">Mẹo học theo ngày</div>
               <p className="mt-1 text-xs leading-relaxed text-muted">
-                Học lý thuyết trước, rồi làm bài kiểm tra. Nếu một ngày có hai bài, chia thành hai phiên
-                10–15 phút.
+                Học bài mới trước, ôn từ sau, cuối cùng làm bài kỹ năng. Đổi mục tiêu số bài mỗi ngày
+                trong phần cài đặt, kế hoạch sẽ tự chia lại.
               </p>
             </div>
             <Link href="/review" className="link-underline inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-brand">
@@ -221,58 +251,30 @@ function Stat({ label, value, brand = false }: { label: string; value: string; b
   );
 }
 
-function TodayCard({
-  plan,
+function DayRow({
   day,
+  skill,
+  review,
 }: {
-  plan: DailyPlan;
   day: DailyDay;
+  skill: DailySkill | null;
+  review: boolean;
 }) {
-  const next = plan.nextTask;
-  return (
-    <article className="card-elevated overflow-hidden">
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between md:p-7">
-        <div>
-          <div className="eyebrow">
-            Hôm nay · {plan.levelCode}
-          </div>
-          <h2 className="display mt-2 text-[34px] text-ink md:text-[40px]">
-            Ngày {day.day}
-            <span className="ml-2 text-base font-semibold text-muted md:text-lg">/ {plan.totalDays}</span>
-          </h2>
-          <p className="mt-2 text-sm text-muted">
-            {day.tasks.length} bài · khoảng {day.estimatedMinutes} phút · +{day.xp} XP
-          </p>
-        </div>
-        {next ? (
-          <Link
-            href={`/lesson/${next.lesson.id}`}
-            className="btn-primary inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold text-white sm:w-auto"
-          >
-            Học bài tiếp theo
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-          </Link>
-        ) : null}
-      </div>
-
-      <ul className="divide-y divide-line border-t border-line">
-        {day.tasks.map((task) => (
-          <li key={task.lesson.id} className="min-w-0">
-            <TaskLink task={task} />
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-}
-
-function DayRow({ day, current }: { day: DailyDay; current: boolean }) {
+  const current = day.isToday;
   const status = day.completed ? "Hoàn thành" : day.started ? "Đang học" : "Chưa học";
   const statusClass = day.completed
     ? "bg-brand-soft text-brand"
     : day.started
-      ? "bg-[#fdf3e2] text-gold"
+      ? "bg-[#fdf3e2] text-[#8a5a14]"
       : "bg-surface-muted text-muted";
+  const minutes =
+    day.estimatedMinutes + (review ? VOCAB_DAILY_REVIEW_MINUTES : 0) + (skill?.estimatedMinutes ?? 0);
+  const summary = [
+    `${day.tasks.length} bài`,
+    review ? `ôn ${VOCAB_DAILY_REVIEW_TARGET} từ` : null,
+    skill ? SKILL_LABEL[skill.kind] : null,
+    `${minutes} phút`,
+  ].filter(Boolean);
 
   return (
     <li className={`px-4 py-4 md:px-6 ${current ? "bg-brand-soft/40" : ""}`}>
@@ -287,16 +289,22 @@ function DayRow({ day, current }: { day: DailyDay; current: boolean }) {
                   : "bg-surface-muted text-muted"
             }`}
           >
-            {day.completed ? <span className="material-symbols-outlined text-[18px]">check</span> : day.day}
+            {day.completed ? (
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+            ) : (
+              day.day
+            )}
           </span>
           <div className="min-w-0">
             <div className="text-sm font-bold text-ink">
               Ngày {day.day}
-              {current ? <span className="ml-2 text-xs font-semibold text-brand">Hôm nay</span> : null}
+              {current ? (
+                <span className="ml-2 text-xs font-semibold text-brand">Hôm nay</span>
+              ) : day.date ? (
+                <span className="ml-2 text-xs font-semibold text-muted">{formatDay(day.date)}</span>
+              ) : null}
             </div>
-            <div className="text-xs text-muted">
-              {day.tasks.length} bài · {day.estimatedMinutes} phút · +{day.xp} XP
-            </div>
+            <div className="text-xs text-muted">{summary.join(" · ")}</div>
           </div>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
@@ -310,8 +318,70 @@ function DayRow({ day, current }: { day: DailyDay; current: boolean }) {
             <TaskLink task={task} compact />
           </li>
         ))}
+        {review ? (
+          <li className="min-w-0">
+            <ExtraRow
+              href={current ? "/review/vocab" : null}
+              icon="style"
+              label="Ôn tập"
+              title={`Ôn ${VOCAB_DAILY_REVIEW_TARGET} từ theo lịch giãn cách`}
+            />
+          </li>
+        ) : null}
+        {skill ? (
+          <li className="min-w-0">
+            <ExtraRow
+              href={skill.href}
+              icon={skill.kind === "reading" ? "menu_book" : "edit_note"}
+              label={SKILL_LABEL[skill.kind]}
+              title={skill.title}
+            />
+          </li>
+        ) : null}
       </ul>
     </li>
+  );
+}
+
+/** Ôn từ và kỹ năng trong lịch tuần: cùng khung với dòng bài học nhưng không có trạng thái. */
+function ExtraRow({
+  href,
+  icon,
+  label,
+  title,
+}: {
+  href: string | null;
+  icon: string;
+  label: string;
+  title: string;
+}) {
+  const body = (
+    <>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted">
+        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">{icon}</span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-bold uppercase tracking-[0.1em] text-muted">{label}</div>
+        <div className="truncate text-sm font-semibold text-ink group-hover:text-brand">{title}</div>
+      </div>
+      {href ? (
+        <span
+          className="material-symbols-outlined ml-auto shrink-0 pl-1 text-[18px] text-muted transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-brand"
+          aria-hidden="true"
+        >
+          arrow_forward
+        </span>
+      ) : null}
+    </>
+  );
+  const className =
+    "group flex min-h-14 min-w-0 items-center gap-3.5 rounded-xl border border-dashed border-line bg-surface px-3 py-2.5";
+  return href ? (
+    <Link href={href} className={`${className} transition-colors hover:border-brand/40 hover:bg-brand-soft/50`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }
 

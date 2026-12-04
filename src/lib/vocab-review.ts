@@ -1,4 +1,5 @@
-import { addDays, endOfToday } from "./dates";
+import { cache } from "react";
+import { addDays, endOfToday, startOfToday } from "./dates";
 import { NotFoundError } from "./errors";
 import { prisma, type Db } from "./prisma";
 import { touchStreak } from "./streak";
@@ -14,6 +15,11 @@ import type { WrittenDirection } from "./vocabulary-quiz";
  * Trả lời đúng thì lên mức; sai ở bất kỳ mức nào thì quay về mức 1.
  */
 export const VOCAB_REVIEW_INTERVALS = [1, 2, 4, 7, 14] as const;
+
+/** Words the daily plan asks the learner to review each day. */
+export const VOCAB_DAILY_REVIEW_TARGET = 30;
+/** Rough time for the daily review, at about 6 words a minute. */
+export const VOCAB_DAILY_REVIEW_MINUTES = Math.ceil(VOCAB_DAILY_REVIEW_TARGET / 6);
 
 export const VOCAB_REVIEW_LEVELS = [
   {
@@ -462,3 +468,23 @@ export async function answerVocabularyReview(
     dueAt: dueAt.toISOString(),
   };
 }
+
+export interface VocabReviewToday {
+  target: number;
+  /** Distinct words reviewed since the start of today. */
+  reviewed: number;
+  /** Words due by the end of today (includes words answered wrong today). */
+  due: number;
+  /** Every word the learner has met, so the plan can tell "nothing to review yet". */
+  learned: number;
+}
+
+/** Tiến độ ôn từ của hôm nay cho kế hoạch ngày: mục tiêu 30 từ. */
+export const getVocabReviewToday = cache(async (userId: string): Promise<VocabReviewToday> => {
+  const [reviewed, due, learned] = await Promise.all([
+    prisma.vocabReviewItem.count({ where: { userId, lastReviewedAt: { gte: startOfToday() } } }),
+    prisma.vocabReviewItem.count({ where: { userId, dueAt: { lt: endOfToday() } } }),
+    prisma.vocabReviewItem.count({ where: { userId } }),
+  ]);
+  return { target: VOCAB_DAILY_REVIEW_TARGET, reviewed, due, learned };
+});

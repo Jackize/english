@@ -6,10 +6,9 @@ import { getOverview } from "@/lib/learning";
 import { prisma } from "@/lib/prisma";
 
 /**
- * First unfinished lesson of one track in the daily plan. The plan pairs one
- * grammar lesson with one vocabulary lesson per day (same plan as the home
- * page), so each track advances on its own instead of grammar always coming
- * first.
+ * First unfinished lesson of one track in the daily plan. Each day mixes
+ * grammar and vocabulary lessons (same plan as the home page), so each track
+ * advances on its own instead of grammar always coming first.
  */
 function nextInTrack(plan: DailyPlan | null, kind: DailyTaskKind) {
   if (!plan) return null;

@@ -2,16 +2,18 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { GuestGrowthHome } from "@/components/home/GuestGrowthHome";
 import { DailyGoalCard } from "@/components/learning/DailyGoalCard";
-import { DailyTaskRow } from "@/components/learning/DailyTaskRow";
 import { PlantGrowth } from "@/components/learning/PlantGrowth";
 import { ReviewMomentumCard } from "@/components/learning/ReviewMomentumCard";
 import { StudyRhythmCard } from "@/components/learning/StudyRhythmCard";
+import { TodayPlan } from "@/components/learning/TodayPlan";
 import { LevelBadge, ProgressBar } from "@/components/ui/Progress";
 import { getSession } from "@/lib/auth";
 import { LEVEL_META, TRACK_META } from "@/lib/curriculum";
 import { getDailyPlan } from "@/lib/daily-plan";
+import { getDailySkillUnits, pickDailySkill } from "@/lib/daily-skill";
 import { getHomeShowcase, getOverview } from "@/lib/learning";
 import { getHomeMotivation } from "@/lib/motivation";
+import { getVocabReviewToday } from "@/lib/vocab-review";
 import Link from "next/link";
 
 const container = "mx-auto w-full max-w-[1120px] px-5 md:px-8";
@@ -57,6 +59,12 @@ export default async function HomePage() {
       />
     );
   }
+
+  const [todayReview, skillUnits] = await Promise.all([
+    getVocabReviewToday(session.user.id),
+    dailyPlan ? getDailySkillUnits(dailyPlan.levelCode) : Promise.resolve(null),
+  ]);
+  const todaySkill = skillUnits && currentDay ? pickDailySkill(skillUnits, currentDay.day) : null;
 
   const continueHref = next
     ? `/lesson/${next.id}`
@@ -111,34 +119,13 @@ export default async function HomePage() {
               className={`${container} mt-8 grid gap-5 lg:grid-cols-[1.45fr_1fr]`}
             >
               {dailyPlan && currentDay ? (
-                <div className="card-elevated overflow-hidden">
-                  <div className="flex flex-col gap-4 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between md:p-6">
-                    <div>
-                      <div className="eyebrow">
-                        Kế hoạch · {dailyPlan.levelCode} · Ngày {currentDay.day}
-                        /{dailyPlan.totalDays}
-                      </div>
-                      <h2 className="display mt-2 text-2xl text-ink md:text-[28px]">
-                        Mục tiêu hôm nay
-                      </h2>
-                      <p className="mt-1 text-xs text-muted">
-                        {currentDay.tasks.length} bài · khoảng{" "}
-                        {currentDay.estimatedMinutes} phút · +{currentDay.xp} XP
-                      </p>
-                    </div>
-                    <Link
-                      href={`/daily?level=${dailyPlan.levelCode}`}
-                      className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand/40 hover:text-brand"
-                    >
-                      Xem cả kế hoạch
-                    </Link>
-                  </div>
-                  <div className="grid gap-2.5 p-4 sm:grid-cols-2 md:p-5">
-                    {currentDay.tasks.map((task) => (
-                      <DailyTaskRow key={task.lesson.id} task={task} />
-                    ))}
-                  </div>
-                </div>
+                <TodayPlan
+                  plan={dailyPlan}
+                  review={todayReview}
+                  skill={todaySkill}
+                  heading="Mục tiêu hôm nay"
+                  showPlanLink
+                />
               ) : next ? (
                 <div className="card-elevated flex flex-col justify-between gap-6 p-6 md:p-8">
                   <div>

@@ -15,6 +15,8 @@ export interface LessonCard {
   questionCount: number;
   wordCount: number;
   completed: boolean;
+  /** Finished during the current calendar day (see `dates.ts`). */
+  completedToday: boolean;
   bestScore: number;
   quizTotal: number;
 }
@@ -93,9 +95,11 @@ type LessonRecord = {
 function toLessonCard(
   lesson: LessonRecord,
   progress:
-    | { completed: boolean; bestScore: number; quizTotal: number }
+    | { completed: boolean; completedAt?: Date | null; bestScore: number; quizTotal: number }
     | undefined,
+  todayStart: Date = startOfToday(),
 ): LessonCard {
+  const completed = progress?.completed ?? false;
   return {
     id: lesson.id,
     title: lesson.title,
@@ -106,7 +110,8 @@ function toLessonCard(
     track: lesson.track === "vocabulary" ? "vocabulary" : "grammar",
     questionCount: lesson._count.questions,
     wordCount: lesson._count.vocab,
-    completed: progress?.completed ?? false,
+    completed,
+    completedToday: Boolean(completed && progress?.completedAt && progress.completedAt >= todayStart),
     bestScore: progress?.bestScore ?? 0,
     quizTotal: progress?.quizTotal ?? lesson._count.questions,
   };
@@ -230,6 +235,7 @@ export const getOverview = cache(async (userId?: string, levelCode?: LevelCode):
   }
 
   const progressByLesson = new Map(progressRows.map((row) => [row.lessonId, row]));
+  const today = startOfToday();
 
   let totalLessons = 0;
   let completedLessons = 0;
@@ -245,7 +251,7 @@ export const getOverview = cache(async (userId?: string, levelCode?: LevelCode):
     const vocabularyLessons: LessonCard[] = [];
 
     for (const lesson of level.lessons) {
-      const card = toLessonCard(lesson, progressByLesson.get(lesson.id));
+      const card = toLessonCard(lesson, progressByLesson.get(lesson.id), today);
       if (card.track === "grammar") grammarLessons.push(card);
       else vocabularyLessons.push(card);
     }
@@ -352,7 +358,6 @@ export const getOverview = cache(async (userId?: string, levelCode?: LevelCode):
     ? Math.max(0, Math.ceil((plant.next.threshold / 100) * totalXp) - (user?.xp ?? 0))
     : 0;
 
-  const today = startOfToday();
   const todayRows = progressRows.filter(
     (row) => row.completed && row.completedAt && row.completedAt >= today,
   );

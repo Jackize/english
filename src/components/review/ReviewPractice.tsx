@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { getReviewItems } from "@/lib/learning";
 import { ProgressBar } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
+import { useChoiceKeys } from "@/components/ui/useChoiceKeys";
 
 type ReviewItem = Awaited<ReturnType<typeof getReviewItems>>[number];
 
@@ -30,6 +31,19 @@ export function ReviewPractice({ items: initialItems }: { items: ReviewItem[] })
   const [finished, setFinished] = useState(initialItems.length === 0);
 
   const item = round[index];
+
+  // Giống trắc nghiệm trong bài học: phím số chọn đáp án, Enter sang câu tiếp theo.
+  useChoiceKeys({
+    enabled: Boolean(item) && !finished,
+    choiceCount: item?.question.choices.length ?? 0,
+    onChoose: (choiceIndex) => {
+      const choice = item?.question.choices[choiceIndex];
+      if (choice) void choose(choice.id);
+    },
+    onEnter: () => {
+      if (feedback) next();
+    },
+  });
 
   async function choose(choiceId: string) {
     if (!item || feedback || sending) return;
@@ -207,7 +221,7 @@ export function ReviewPractice({ items: initialItems }: { items: ReviewItem[] })
                           : "bg-surface-muted text-muted"
                   }`}
                 >
-                  {String.fromCharCode(65 + choiceIndex)}
+                  {choiceIndex + 1}
                 </span>
                 <span className="text-sm text-ink">{choice.label}</span>
                 {showCorrect ? (

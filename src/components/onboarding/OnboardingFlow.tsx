@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LEVEL_CODES, LEVEL_META, type LevelCode } from "@/lib/curriculum";
 import { PLACEMENT_QUESTIONS, scorePlacement } from "@/lib/placement";
+import { useChoiceKeys } from "@/components/ui/useChoiceKeys";
 import { ProgressBar } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
 
@@ -39,6 +40,16 @@ export function OnboardingFlow({ initial }: { initial: OnboardingInitial }) {
   const question = PLACEMENT_QUESTIONS[testIndex];
   const answeredCount = Object.keys(answers).length;
   const allAnswered = answeredCount === PLACEMENT_QUESTIONS.length;
+
+  // Giống trắc nghiệm trong bài học: phím số chọn đáp án.
+  useChoiceKeys({
+    enabled: step === 1 && testStarted && Boolean(question),
+    choiceCount: question?.choices.length ?? 0,
+    onChoose: (index) => {
+      const choice = question?.choices[index];
+      if (choice) chooseAnswer(choice.id);
+    },
+  });
 
   function chooseAnswer(choiceId: string) {
     if (!question) return;
@@ -290,7 +301,7 @@ export function OnboardingFlow({ initial }: { initial: OnboardingInitial }) {
                           active ? "bg-brand text-white" : "bg-surface-muted text-muted"
                         }`}
                       >
-                        {String.fromCharCode(65 + index)}
+                        {index + 1}
                       </span>
                       <span className="text-sm text-ink">{choice.label}</span>
                       {active ? (

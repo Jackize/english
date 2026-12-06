@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import type { LearnerLesson } from "@/lib/learning";
 import { buildWrittenPrompts, type WrittenDirection } from "@/lib/vocabulary-quiz";
 import { ProgressBar } from "@/components/ui/Progress";
+import { useChoiceKeys } from "@/components/ui/useChoiceKeys";
 import { VocabFlashcards } from "@/components/lesson/VocabFlashcards";
 import { useToast } from "@/components/ui/Toast";
 
@@ -144,6 +145,25 @@ export function LessonExperience({
     // Chế độ thi thật: chỉ ghi nhận lựa chọn, không chấm từng câu.
     setAnswers((previous) => ({ ...previous, [question.id]: choiceId }));
   }
+
+  // Phím số chọn đáp án, Enter sang câu tiếp theo khi đã chọn.
+  useChoiceKeys({
+    enabled:
+      tab === "quiz" &&
+      totalQuestions > 0 &&
+      !result &&
+      quizStarted &&
+      !(examHasWriting && examStage === "written") &&
+      Boolean(question),
+    choiceCount: question?.choices.length ?? 0,
+    onChoose: (index) => {
+      const choice = question?.choices[index];
+      if (choice) choose(choice.id);
+    },
+    onEnter: () => {
+      if (selected && current < totalQuestions - 1) setCurrent((value) => value + 1);
+    },
+  });
 
   function goToQuiz() {
     setTab("quiz");
@@ -862,7 +882,7 @@ export function LessonExperience({
                             active ? "bg-brand text-white" : "bg-surface-muted text-muted"
                           }`}
                         >
-                          {String.fromCharCode(65 + index)}
+                          {index + 1}
                         </span>
                         <span className="text-sm text-ink">{choice.label}</span>
                       </button>

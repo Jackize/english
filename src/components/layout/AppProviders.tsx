@@ -3,6 +3,7 @@
 import { SessionProvider } from "next-auth/react";
 import type { Session } from "next-auth";
 import { ToastProvider } from "@/components/ui/Toast";
+import { ReturnTracker } from "@/components/layout/ReturnTarget";
 
 export function AppProviders({
   children,
@@ -13,7 +14,10 @@ export function AppProviders({
 }) {
   return (
     <SessionProvider session={session}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        <ReturnTracker />
+        {children}
+      </ToastProvider>
     </SessionProvider>
   );
 }

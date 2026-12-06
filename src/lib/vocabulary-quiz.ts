@@ -61,7 +61,7 @@ export function buildVocabularyQuestions(words: QuizWord[]): GeneratedQuestion[]
 
     return {
       prompt: `Từ “${word.word}” có nghĩa là gì?`,
-      explanation: `${word.word}${word.ipa ? ` ${word.ipa}` : ""} — ${word.meaningVi}.${
+      explanation: `${word.word}${word.ipa ? ` ${word.ipa}` : ""}: ${word.meaningVi}.${
         word.example ? ` Ví dụ: ${word.example}` : ""
       }`,
       choices: ordered.map((label) => ({ label, correct: label === word.meaningVi })),

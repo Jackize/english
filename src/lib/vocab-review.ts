@@ -140,7 +140,7 @@ export function vocabularyAnswerExplanation({
   meaningVi: string;
   example?: string | null;
 }) {
-  return `${word}${ipa ? ` ${ipa}` : ""} — ${meaningVi}.${example ? ` Ví dụ: ${example}` : ""}`;
+  return `${word}${ipa ? ` ${ipa}` : ""}: ${meaningVi}.${example ? ` Ví dụ: ${example}` : ""}`;
 }
 
 /** Đếm số từ theo từng mức Leitner (dùng chung cho trang ôn tập và trang chủ). */

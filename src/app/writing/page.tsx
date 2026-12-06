@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "Viết A1 → C2 | eng-growth",
+  title: "Viết A1 → C2",
   description:
     "Luyện viết tiếng Anh theo từng unit: câu đơn, đoạn văn, IELTS Task 1 & Task 2, ngữ pháp và tự sửa lỗi.",
 };

@@ -16,11 +16,11 @@ export async function generateMetadata({
   const unit = await getWritingUnit(level, unitSlug);
 
   if (!unit) {
-    return { title: "Bài viết không tồn tại — eng-growth" };
+    return { title: "Bài viết không tồn tại" };
   }
 
   return {
-    title: `${unit.level} Writing Unit ${unit.unitNumber} — ${unit.title} | eng-growth`,
+    title: `${unit.level} Writing Unit ${unit.unitNumber}: ${unit.title}`,
     description: unit.goal,
   };
 }

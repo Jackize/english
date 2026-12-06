@@ -250,7 +250,7 @@ export function ReviewPractice({ items: initialItems }: { items: ReviewItem[] })
               {!feedback.correct
                 ? "Câu này sẽ quay lại ở vòng ôn tiếp theo trong hôm nay."
                 : feedback.mastered
-                  ? "Bạn đã khắc sâu câu này — câu sẽ rời khỏi danh sách ôn."
+                  ? "Bạn đã nhớ chắc câu này, câu sẽ rời khỏi danh sách ôn."
                   : `Lần ôn tiếp theo sau ${feedback.intervalDays} ngày.`}
             </p>
           </div>

@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 
 export const metadata = {
-  title: "Thiết lập lộ trình · Eng Growth",
+  title: "Thiết lập lộ trình",
 };
 
 export default async function OnboardingPage() {

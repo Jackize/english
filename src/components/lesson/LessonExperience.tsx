@@ -482,7 +482,7 @@ export function LessonExperience({
                   <p className="mt-2 text-sm text-muted">
                     Bạn trả lời đúng {result.score}/{result.total} câu.{" "}
                     {result.passed
-                      ? `Điểm đạt từ 70% trở lên — bài học đã được ghi nhận.`
+                      ? "Điểm đạt từ 70% trở lên, bài học đã được ghi nhận."
                       : "Cần đạt ít nhất 70% để hoàn thành bài. Hãy xem lại phần giải thích bên dưới."}
                   </p>
                   {result.xpAwarded > 0 ? (

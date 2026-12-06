@@ -28,11 +28,11 @@ export async function generateMetadata({
   const unit = await getReadingUnit(level, unitSlug);
 
   if (!unit) {
-    return { title: "Bài đọc không tồn tại — eng-growth" };
+    return { title: "Bài đọc không tồn tại" };
   }
 
   return {
-    title: `${unit.level} Reading Unit ${unit.unitNumber} — ${unit.title} | eng-growth`,
+    title: `${unit.level} Reading Unit ${unit.unitNumber}: ${unit.title}`,
     description: unit.goal,
   };
 }

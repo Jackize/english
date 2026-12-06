@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { getReviewItems } from "@/lib/learning";
 import { VOCAB_REVIEW_LEVELS, getVocabularyReview } from "@/lib/vocab-review";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ReviewHub } from "@/components/review/ReviewHub";
+
+export const metadata: Metadata = { title: "Ôn tập" };
 
 export default async function ReviewPage() {
   const session = await getSession();
@@ -39,7 +42,7 @@ export default async function ReviewPage() {
             <span className="material-symbols-outlined text-[15px]">history</span>
             Ôn tập thông minh
           </div>
-          <h1 className="display max-w-2xl text-[30px] leading-tight text-ink md:text-4xl">
+          <h1 className="display max-w-2xl text-[32px] leading-tight text-ink md:text-5xl">
             Ôn đúng lúc, <span className="display-accent text-brand">nhớ lâu hơn.</span>
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">

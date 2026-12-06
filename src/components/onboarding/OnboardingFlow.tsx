@@ -234,7 +234,7 @@ export function OnboardingFlow({ initial }: { initial: OnboardingInitial }) {
               </div>
               <h2 className="display mt-2 text-3xl text-ink">10 câu hỏi nhanh</h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-                Không có áp lực — bài kiểm tra chỉ giúp gợi ý cấp độ phù hợp để bạn bắt đầu.
+                Không có áp lực: bài kiểm tra chỉ giúp gợi ý cấp độ phù hợp để bạn bắt đầu.
               </p>
             </div>
             <button

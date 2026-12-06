@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { getLessonForLearner } from "@/lib/learning";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -15,6 +17,16 @@ const LessonExperience = dynamic(
     ),
   },
 );
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const lesson = await prisma.lesson.findUnique({ where: { id }, select: { title: true } });
+  return { title: lesson?.title ?? "Bài học" };
+}
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();

@@ -443,7 +443,7 @@ export function VocabFlashcards({
                   "Chính xác!"
                 ) : (
                   <>
-                    Chưa đúng. Đáp án: <strong>{exercise.word}</strong> — {exercise.meaningVi}
+                    Chưa đúng. Đáp án: <strong>{exercise.word}</strong>: {exercise.meaningVi}
                     {exercise.kind === "fill" && exercise.example ? (
                       <span className="mt-1 block text-xs italic">“{exercise.example}”</span>
                     ) : null}

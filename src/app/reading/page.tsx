@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "Đọc hiểu IELTS A1 → C2 | eng-growth",
+  title: "Đọc hiểu A1 → C2",
   description:
     "Luyện đọc hiểu theo từng unit: bài ngắn, câu hỏi tương tác, đáp án có câu chứng minh và từ vựng kèm IPA.",
 };

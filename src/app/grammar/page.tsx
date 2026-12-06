@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { getOverview } from "@/lib/learning";
@@ -6,6 +7,8 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { LessonRow } from "@/components/learning/LessonRow";
 import { ProgressBar } from "@/components/ui/Progress";
+
+export const metadata: Metadata = { title: "Ngữ pháp" };
 
 export default async function GrammarPage({
   searchParams,

@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { LearnedVocabulary } from "@/components/vocabulary/LearnedVocabulary";
 
 export const metadata = {
-  title: "Từ đã học · Eng Growth",
+  title: "Từ đã học",
 };
 
 export default async function LearnedVocabularyPage() {

@@ -10,7 +10,7 @@ import { GoalSettings } from "@/components/settings/GoalSettings";
 import { ResetProgressCard } from "@/components/settings/ResetProgressCard";
 
 export const metadata = {
-  title: "Cài đặt học tập · Eng Growth",
+  title: "Cài đặt học tập",
 };
 
 export default async function SettingsPage() {
@@ -33,7 +33,7 @@ export default async function SettingsPage() {
             <span className="material-symbols-outlined text-[15px]">settings</span>
             Cài đặt học tập
           </div>
-          <h1 className="display max-w-2xl text-[32px] leading-tight text-ink md:text-4xl">
+          <h1 className="display max-w-2xl text-[32px] leading-tight text-ink md:text-5xl">
             Điều chỉnh <span className="display-accent text-brand">nhịp học của bạn.</span>
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">

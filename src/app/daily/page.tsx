@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { getDailyPlan, type DailyDay, type DailyTask } from "@/lib/daily-plan";
@@ -13,6 +14,8 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DailyGoalCard } from "@/components/learning/DailyGoalCard";
 import { SKILL_LABEL, TodayPlan } from "@/components/learning/TodayPlan";
 import { ProgressBar } from "@/components/ui/Progress";
+
+export const metadata: Metadata = { title: "Hôm nay" };
 
 const container = "mx-auto w-full max-w-[1120px] px-5 md:px-8";
 const WEEK_LENGTH = 7;

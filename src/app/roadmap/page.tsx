@@ -8,18 +8,18 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ProgressBar } from "@/components/ui/Progress";
 
 export const metadata: Metadata = {
-  title: "Lộ trình tiếng Anh A1–C2 — eng-growth",
+  title: "Lộ trình A1 → C2",
   description:
     "Sáu chặng học tiếng Anh từ A1 đến C2: ngữ pháp, từ vựng, bài kiểm tra và ôn lại câu sai.",
   openGraph: {
-    title: "Lộ trình tiếng Anh A1–C2 — eng-growth",
+    title: "Lộ trình A1 → C2 · eng-growth",
     description:
       "Sáu chặng học tiếng Anh từ A1 đến C2: ngữ pháp, từ vựng, bài kiểm tra và ôn lại câu sai.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lộ trình tiếng Anh A1–C2 — eng-growth",
+    title: "Lộ trình A1 → C2 · eng-growth",
     description:
       "Sáu chặng học tiếng Anh từ A1 đến C2: ngữ pháp, từ vựng, bài kiểm tra và ôn lại câu sai.",
   },

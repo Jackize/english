@@ -63,25 +63,41 @@ function isInjectable(tab) {
 }
 
 /** Mở overlay trên tab đang xem. Trả về false nếu tab không nhận được (trang hệ thống, tab mở trước khi cài). */
-async function openOverlay(focus) {
+async function openOverlay(focus, track) {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!isInjectable(tab)) return false;
   try {
-    await chrome.tabs.sendMessage(tab.id, { type: "eg:open", focus });
+    await chrome.tabs.sendMessage(tab.id, { type: "eg:open", focus, track });
     return true;
   } catch {
     return false;
   }
 }
 
+/**
+ * Mỗi lần nhắc đổi lượt giữa ngữ pháp và từ vựng (theo track học gần nhất),
+ * để một bài ngữ pháp chưa qua không chặn phần từ vựng.
+ */
+async function pickTrack(nextLessons) {
+  if (!nextLessons) return undefined;
+  const { lastTrack } = await chrome.storage.local.get({ lastTrack: null });
+  const other = lastTrack === "grammar" ? "vocabulary" : "grammar";
+  if (nextLessons[other]) return other;
+  if (lastTrack && nextLessons[lastTrack]) return lastTrack;
+  return undefined;
+}
+
 async function remind() {
   const summary = await loadSummary();
   if (!summary.ok) return;
-  const { focus, nextLesson, review } = summary.data;
+  const { focus, review, nextLessons } = summary.data;
   if (focus === "done") return;
 
-  const opened = await openOverlay(focus);
+  const track = focus === "lesson" ? await pickTrack(nextLessons) : undefined;
+  const nextLesson = (track && nextLessons?.[track]) || summary.data.nextLesson;
+  const opened = await openOverlay(focus, track);
   if (!opened) {
+    await chrome.storage.local.set({ pending: { focus, track: track ?? null } });
     // Không có tab phù hợp: báo bằng thông báo hệ thống, bấm vào sẽ mở trang học.
     const message =
       focus === "lesson"
@@ -98,7 +114,9 @@ async function remind() {
 
 chrome.notifications.onClicked.addListener(async (id) => {
   if (id !== "eg-remind") return;
-  chrome.tabs.create({ url: chrome.runtime.getURL("study.html") });
+  const { pending } = await chrome.storage.local.get({ pending: null });
+  const query = new URLSearchParams({ focus: pending?.focus ?? "", track: pending?.track ?? "" });
+  chrome.tabs.create({ url: chrome.runtime.getURL(`study.html?${query}`) });
 });
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -128,8 +146,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case "eg:summary":
         return loadSummary();
       case "eg:open-now": {
-        const opened = await openOverlay(message.focus);
-        if (!opened) await chrome.tabs.create({ url: chrome.runtime.getURL(`study.html?focus=${message.focus ?? ""}`) });
+        const opened = await openOverlay(message.focus, message.track);
+        if (!opened) {
+          const query = new URLSearchParams({ focus: message.focus ?? "", track: message.track ?? "" });
+          await chrome.tabs.create({ url: chrome.runtime.getURL(`study.html?${query}`) });
+        }
         return { ok: true };
       }
       case "eg:next-alarm": {

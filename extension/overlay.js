@@ -313,22 +313,33 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
   // Entry
   // ---------------------------------------------------------------------------
 
-  async function open(focus) {
+  async function open(focus, track) {
     if (host) return;
     mount();
-    await start(focus);
+    await start(focus, track);
   }
 
-  async function start(focus) {
+  /** Bài tiếp theo của track được chọn; máy chủ cũ chưa có nextLessons thì dùng nextLesson. */
+  function pickLesson(data, track) {
+    const lessons = data.nextLessons;
+    if (!lessons) return data.nextLesson;
+    if (track && lessons[track]) return lessons[track];
+    return data.nextLesson || lessons.grammar || lessons.vocabulary;
+  }
+
+  async function start(focus, track) {
     loading();
     const summary = await call("/api/ext/summary");
     if (!summary?.ok) return errorView(summary);
     const data = summary.data;
     const mode = focus && focus !== "done" ? focus : data.focus;
+    const next = mode === "lesson" ? pickLesson(data, track) : null;
 
-    if (mode === "lesson" && data.nextLesson) {
-      const lesson = await call(`/api/ext/lessons/${data.nextLesson.id}`);
+    if (next) {
+      const lesson = await call(`/api/ext/lessons/${next.id}`);
       if (!lesson?.ok) return errorView(lesson);
+      // Ghi lại track vừa học để lần nhắc sau đổi sang track còn lại.
+      chrome.storage.local.set({ lastTrack: lesson.data.track }).catch(() => {});
       ui.setMeta(`${TRACK_LABEL[lesson.data.track]} · ${lesson.data.level.code} · ${lesson.data.title}`);
       if (lesson.data.track === "vocabulary" && lesson.data.vocab.length > 0) return vocabFlow(lesson.data);
       return grammarRead(lesson.data);
@@ -493,7 +504,9 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
         h(
           "div",
           { class: "actions center" },
-          h("button", { class: "btn ghost", type: "button", onclick: () => start("lesson") }, r.passed ? "Bài tiếp theo" : "Làm lại"),
+          r.passed
+            ? h("button", { class: "btn ghost", type: "button", onclick: () => start("lesson", lesson.track === "grammar" ? "vocabulary" : "grammar") }, "Bài tiếp theo")
+            : h("button", { class: "btn ghost", type: "button", onclick: () => start("lesson", lesson.track) }, "Làm lại"),
           h("button", { class: "btn", type: "button", onclick: close }, "Đóng"),
         ),
       ),
@@ -864,6 +877,6 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
 
   window.__egOverlay = { open, close };
   chrome.runtime.onMessage.addListener((message) => {
-    if (message?.type === "eg:open") void open(message.focus);
+    if (message?.type === "eg:open") void open(message.focus, message.track);
   });
 })();

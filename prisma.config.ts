@@ -1,5 +1,9 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { defineConfig } from "prisma/config";
+
+// Giống Next.js: .env.local (dev local) ưu tiên hơn .env. Không có file nào
+// (Docker build/CI) thì dùng biến môi trường sẵn có.
+config({ path: [".env.local", ".env"], quiet: true });
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

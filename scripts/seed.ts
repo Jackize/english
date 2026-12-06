@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./load-env";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { createPrismaClient } from "../src/lib/prisma";

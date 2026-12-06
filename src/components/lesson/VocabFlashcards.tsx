@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ProgressBar } from "@/components/ui/Progress";
 import { useToast } from "@/components/ui/Toast";
+import { useReturnTarget } from "@/components/layout/ReturnTarget";
 import { speakEnglish } from "@/lib/speech";
 import { buildExercises, type ExerciseWord } from "@/lib/flashcard-exercises";
 
@@ -17,6 +19,7 @@ export function VocabFlashcards({
   canSave?: boolean;
 }) {
   const router = useRouter();
+  const returnTarget = useReturnTarget();
   const { showToast } = useToast();
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -227,14 +230,13 @@ export function VocabFlashcards({
             <span className="material-symbols-outlined text-[18px]">refresh</span>
             Học lại
           </button>
-          <button
-            type="button"
-            onClick={() => router.back()}
+          <Link
+            href={returnTarget.href}
             className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold"
           >
-            Quay lại
-            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-          </button>
+            {returnTarget.label}
+            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </Link>
         </div>
       </div>
     );

@@ -145,10 +145,10 @@ export function ReviewPractice({ items: initialItems }: { items: ReviewItem[] })
             </button>
           ) : null}
           <Link
-            href="/roadmap"
+            href="/daily"
             className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-6 py-3 text-sm font-semibold text-ink hover:border-brand/30 hover:text-brand"
           >
-            Về lộ trình
+            Về Hôm nay
           </Link>
         </div>
       </div>

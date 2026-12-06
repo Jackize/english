@@ -9,6 +9,7 @@ import { ProgressBar } from "@/components/ui/Progress";
 import { useChoiceKeys } from "@/components/ui/useChoiceKeys";
 import { VocabFlashcards } from "@/components/lesson/VocabFlashcards";
 import { useToast } from "@/components/ui/Toast";
+import { useReturnTarget } from "@/components/layout/ReturnTarget";
 
 type Tab = "learn" | "quiz";
 type ExamStage = "choice" | "written";
@@ -99,6 +100,7 @@ export function LessonExperience({
 }) {
   const router = useRouter();
   const { showToast } = useToast();
+  const returnTarget = useReturnTarget();
   const [tab, setTab] = useState<Tab>("learn");
 
   const [quizStarted, setQuizStarted] = useState(false);
@@ -459,11 +461,11 @@ export function LessonExperience({
               </div>
 
               <Link
-                href="/roadmap"
+                href={returnTarget.href}
                 className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted transition-colors hover:text-brand"
               >
                 <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-                Về lộ trình
+                {returnTarget.label}
               </Link>
             </aside>
           </div>
@@ -478,10 +480,10 @@ export function LessonExperience({
               Nội dung kiểm tra đang được cập nhật. Hãy quay lại sau hoặc tiếp tục bài khác.
             </p>
             <Link
-              href="/roadmap"
+              href={returnTarget.href}
               className="btn-primary mt-5 inline-flex rounded-full px-5 py-2.5 text-sm font-semibold"
             >
-              Về lộ trình
+              {returnTarget.label}
             </Link>
           </div>
         ) : (
@@ -522,10 +524,10 @@ export function LessonExperience({
                       Làm lại
                     </button>
                     <Link
-                      href={result.passed ? "/roadmap" : "/review"}
+                      href={result.passed ? returnTarget.href : "/review"}
                       className="btn-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
                     >
-                      {result.passed ? "Về lộ trình" : "Ôn câu sai"}
+                      {result.passed ? returnTarget.label : "Ôn câu sai"}
                       <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                     </Link>
                   </div>

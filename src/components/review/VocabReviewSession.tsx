@@ -201,24 +201,21 @@ export function VocabReviewSession({ items }: { items: ReviewItem[] }) {
       <ProgressBar value={((index + (feedback ? 1 : 0)) / round.length) * 100} />
 
       <div className="card mt-4 p-6 md:p-8">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted">
             <span className="material-symbols-outlined text-[14px]">translate</span>
             {isVietnameseToEnglish ? "Việt → Anh" : "Anh → Việt"}
           </span>
         </div>
 
-        <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
-          {isVietnameseToEnglish ? "Gõ lại từ tiếng Anh" : "Gõ lại nghĩa tiếng Việt"}
-        </div>
-        <h2 className="display mt-2 text-2xl leading-snug text-ink md:text-[30px]">
+        <h2 className="display mt-2 text-center text-2xl leading-snug text-ink md:text-[30px]">
           {item.prompt}
         </h2>
         {item.direction === "en-vi" && item.ipa ? (
-          <p className="mt-1 text-sm text-muted">{item.ipa}</p>
+          <p className="mt-1 text-center text-base text-muted">{item.ipa}</p>
         ) : null}
         {item.direction === "en-vi" && item.wordForm ? (
-          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          <p className="mt-1 text-center text-[11px] font-semibold uppercase tracking-wide text-muted">
             {item.wordForm}
           </p>
         ) : null}
@@ -271,15 +268,15 @@ export function VocabReviewSession({ items }: { items: ReviewItem[] }) {
               </span>
               {feedback.correct ? "Chính xác!" : "Chưa đúng"}
             </div>
-            <p className="mt-1 text-xs text-ink">
+            <p className="mt-2 text-base text-ink">
               Đáp án đúng: <span className="font-semibold">{feedback.expectedAnswer}</span>
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-muted">{feedback.explanation}</p>
-            <p className="mt-2 text-[11px] font-semibold text-muted">
-              {feedback.correct
-                ? "Đã ghi nhận. Từ sẽ được hẹn ôn tiếp theo."
-                : "Từ sẽ xuất hiện lại trong lượt ôn hôm nay."}
-            </p>
+            <ExplanationText text={feedback.explanation} />
+            {!feedback.correct ? (
+              <p className="mt-3 text-xs font-semibold text-muted">
+                Từ sẽ xuất hiện lại trong lượt ôn hôm nay.
+              </p>
+            ) : null}
             <div className="mt-4 flex justify-end">
               <button
                 type="button"
@@ -293,6 +290,23 @@ export function VocabReviewSession({ items }: { items: ReviewItem[] }) {
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+// Lời giải có dạng "word /ipa/: nghĩa. Ví dụ: câu ví dụ". Tách phần ví dụ ra
+// dòng riêng và để chữ đủ to, vì đây là chỗ người học cần đọc kỹ nhất.
+function ExplanationText({ text }: { text: string }) {
+  const [main, example] = text.split(" Ví dụ: ");
+  return (
+    <div className="mt-2 space-y-1.5 text-[15px] leading-relaxed text-ink">
+      <p>{main}</p>
+      {example ? (
+        <p>
+          <span className="font-semibold text-muted">Ví dụ: </span>
+          <span className="italic">{example}</span>
+        </p>
+      ) : null}
     </div>
   );
 }

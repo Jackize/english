@@ -186,11 +186,66 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
     );
   }
 
+  // Chọn giọng giống hệt src/lib/speech.ts của web, để phát âm trùng nhau.
+  // Sửa một bên thì sửa cả bên kia.
+  let cachedVoices = null;
+
+  function refreshVoices() {
+    try {
+      const list = speechSynthesis.getVoices();
+      if (list.length > 0) cachedVoices = list;
+    } catch {
+      /* trình duyệt không hỗ trợ đọc */
+    }
+  }
+
+  // Chrome nạp danh sách giọng bất đồng bộ. Dùng addEventListener để không
+  // ghi đè onvoiceschanged của trang đang xem.
+  if (typeof speechSynthesis !== "undefined") {
+    refreshVoices();
+    speechSynthesis.addEventListener?.("voiceschanged", refreshVoices);
+  }
+
+  const VOICE_PREFERENCES = [
+    (v) => /(Samantha|Ava|Evan|Allison|Serena|Daniel|Karen|Moira|Tessa|Kate|Oliver|Siri)/i.test(v.name),
+    (v) => /Microsoft .* Online \(Natural\) - English/i.test(v.name),
+    (v) => v.name === "Google US English",
+    (v) => v.name === "Google UK English Female",
+    (v) => v.name === "Google UK English Male",
+  ];
+
+  function pickBestVoice() {
+    const pool = (cachedVoices ?? []).filter(
+      (v) => v.lang.toLowerCase().startsWith("en") && !/espeak/i.test(v.name),
+    );
+    if (pool.length === 0) return null;
+    for (const matches of VOICE_PREFERENCES) {
+      const found = pool.find(matches);
+      if (found) return found;
+    }
+    return (
+      pool.find((v) => v.localService) ??
+      pool.find((v) => v.lang.toLowerCase() === "en-us") ??
+      pool.find((v) => v.lang.toLowerCase() === "en-gb") ??
+      pool[0] ??
+      null
+    );
+  }
+
   function speak(word) {
     try {
-      const utterance = new SpeechSynthesisUtterance(word);
+      const value = String(word ?? "").trim();
+      if (!value) return;
+      refreshVoices();
+      const utterance = new SpeechSynthesisUtterance(value);
       utterance.lang = "en-US";
       utterance.rate = 0.9;
+      const voice = pickBestVoice();
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+      }
+      speechSynthesis.resume();
       speechSynthesis.cancel();
       speechSynthesis.speak(utterance);
     } catch {
@@ -764,6 +819,8 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
           const result = await call("/api/review/vocab", "POST", { itemId: item.id, answer: input.value });
           if (result?.ok) {
             const r = result.data;
+            // Giống web: đọc từ tiếng Anh sau khi kiểm tra (tránh lộ đáp án trước).
+            speak(enVi ? item.prompt : r.expectedAnswer);
             if (r.correct) correctCount++;
             input.classList.add(r.correct ? "ok" : "bad");
             feedback.replaceChildren(

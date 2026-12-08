@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   getReadingQuestions,
+  isReadingExitTest,
+  readingExitTestPassMark,
+  readingPassageHeading,
+  READING_EXIT_TEST_SLUG,
   type ReadingQuestion,
   type ReadingUnit,
 } from "@/lib/reading-types";
@@ -35,6 +39,7 @@ function isAnswered(
 ) {
   switch (question.kind) {
     case "true-false":
+    case "true-false-not-given":
     case "mcq":
       return Boolean(choices[question.id]);
     case "matching":
@@ -52,6 +57,7 @@ function isCorrect(
 ) {
   switch (question.kind) {
     case "true-false":
+    case "true-false-not-given":
     case "mcq":
       return choices[question.id] === question.answer;
     case "matching":
@@ -70,7 +76,8 @@ function isCorrect(
 function answerLabel(question: ReadingQuestion) {
   switch (question.kind) {
     case "true-false":
-      return question.answer === "T" ? "True (T)" : "False (F)";
+    case "true-false-not-given":
+      return TRUE_FALSE_LABELS[question.answer];
     case "mcq": {
       const option = question.options.find((entry) => entry.id === question.answer);
       return option ? `${option.label}. ${option.text}` : question.answer;
@@ -84,12 +91,56 @@ function answerLabel(question: ReadingQuestion) {
   }
 }
 
+/**
+ * Tách tiêu đề bài đọc con ("## ...") khỏi đoạn văn. Đoạn văn được đánh số lại
+ * từ 1 sau mỗi tiêu đề, để Text A và Text B có số đoạn riêng.
+ */
+function toPassageBlocks(passage: string[]) {
+  const blocks: { text: string; heading: string | null; number: number }[] = [];
+  let number = 0;
+  for (const text of passage) {
+    const heading = readingPassageHeading(text);
+    number = heading ? 0 : number + 1;
+    blocks.push({ text, heading, number });
+  }
+  return blocks;
+}
+
+const TRUE_FALSE_LABELS = {
+  T: "True (T)",
+  F: "False (F)",
+  NG: "Not Given (NG)",
+} as const;
+
+function trueFalseOptions(question: ReadingQuestion) {
+  return question.kind === "true-false-not-given"
+    ? (["T", "F", "NG"] as const)
+    : (["T", "F"] as const);
+}
+
+function exitTestResultCopy(score: number, total: number) {
+  const passMark = readingExitTestPassMark(total);
+
+  if (score >= passMark) {
+    return {
+      passed: true,
+      title: "Bạn đã sẵn sàng sang A2 Reading",
+      message: `Đạt ${score}/${total} câu, trên mức ${passMark}/${total}. Xem lại các câu sai, nhất là câu Not Given, vì A2 sẽ dùng dạng này thường xuyên.`,
+    };
+  }
+
+  return {
+    passed: false,
+    title: "Chưa đủ để sang A2, ôn thêm một chút",
+    message: `Cần ít nhất ${passMark}/${total} câu, bạn đạt ${score}. Đối chiếu câu chứng minh của từng câu sai, ôn lại unit có cùng dạng lỗi, rồi làm lại bài này sau một tuần.`,
+  };
+}
+
 function resultCopy(score: number, total: number) {
   if (score === total) {
     return {
       title: "Đọc rất chắc!",
-      message:
-        "Bạn đã tìm đúng thông tin trong cả 5 câu. Thử đọc lại bài thành tiếng một lần để nhớ nhịp câu.",
+      message: `Bạn đã tìm đúng thông tin trong cả ${total} câu. Thử đọc lại bài thành tiếng một lần để nhớ nhịp câu.`,
     };
   }
   if (score >= Math.ceil(total * 0.6)) {
@@ -113,6 +164,15 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
   const [textAnswers, setTextAnswers] = useState<TextAnswers>({});
   const [checked, setChecked] = useState(false);
 
+  const passageBlocks = useMemo(() => toPassageBlocks(unit.passage), [unit.passage]);
+  const passageSpeech = useMemo(
+    () =>
+      unit.passage
+        .map((text) => readingPassageHeading(text) ?? text)
+        .join(" "),
+    [unit.passage],
+  );
+
   const answeredCount = useMemo(
     () =>
       questions.filter((question) =>
@@ -128,7 +188,16 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
     [questions, choiceAnswers, matchAnswers, textAnswers],
   );
   const allAnswered = answeredCount === questions.length;
-  const result = resultCopy(score, questions.length);
+  const exitTest = isReadingExitTest(unit);
+  const exitResult = exitTest ? exitTestResultCopy(score, questions.length) : null;
+  const result = exitResult ?? resultCopy(score, questions.length);
+  const resultPositive = exitResult ? exitResult.passed : score === questions.length;
+  const nextUnit =
+    exitTest
+      ? null
+      : unit.unitNumber < unit.unitTotal
+        ? { href: `/reading/${unit.level.toLowerCase()}/unit-${unit.unitNumber + 1}`, label: `Unit ${unit.unitNumber + 1}` }
+        : { href: `/reading/${unit.level.toLowerCase()}/${READING_EXIT_TEST_SLUG}`, label: `Bài kiểm tra đầu ra ${unit.level}` };
 
   function checkAnswers() {
     if (!allAnswered) return;
@@ -163,13 +232,17 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
               </span>
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand">
-                  Before you read · 3–5 phút
+                  {exitTest ? `Trước khi làm bài · ${unit.estimatedMinutes} phút` : "Before you read · 3–5 phút"}
                 </div>
-                <h2 className="display text-xl text-ink">Khởi động</h2>
+                <h2 className="display text-xl text-ink">
+                  {exitTest ? "Cách làm bài kiểm tra" : "Khởi động"}
+                </h2>
               </div>
             </div>
             <span className="text-xs text-muted">
-              Trả lời miệng, không cần viết câu hoàn chỉnh.
+              {exitTest
+                ? `Qua khi đúng từ ${readingExitTestPassMark(questions.length)}/${questions.length} câu.`
+                : "Trả lời miệng, không cần viết câu hoàn chỉnh."}
             </span>
           </div>
 
@@ -204,7 +277,7 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => speak(unit.passage.join(" "))}
+                  onClick={() => speak(passageSpeech)}
                   className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-brand/30 hover:text-brand"
                   aria-label="Nghe toàn bộ bài đọc"
                 >
@@ -216,14 +289,23 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
 
             <div className="p-5 md:p-6">
               <div className="space-y-4">
-                {unit.passage.map((paragraph, index) => (
-                  <div key={paragraph} className="flex gap-3">
-                    <span className="mt-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-surface-muted text-[10px] font-bold text-muted">
-                      {index + 1}
-                    </span>
-                    <p className="text-[15px] leading-7 text-ink">{paragraph}</p>
-                  </div>
-                ))}
+                {passageBlocks.map((block) =>
+                  block.heading ? (
+                    <h3
+                      key={block.text}
+                      className="display border-t border-line pt-4 text-lg text-ink first:border-t-0 first:pt-0"
+                    >
+                      {block.heading}
+                    </h3>
+                  ) : (
+                    <div key={block.text} className="flex gap-3">
+                      <span className="mt-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-surface-muted text-[10px] font-bold text-muted">
+                        {block.number}
+                      </span>
+                      <p className="text-[15px] leading-7 text-ink">{block.text}</p>
+                    </div>
+                  ),
+                )}
               </div>
 
               <div className="mt-5 flex gap-2.5 rounded-xl border border-brand/15 bg-brand-soft/50 p-3 text-xs leading-relaxed text-muted">
@@ -231,7 +313,9 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
                   lightbulb
                 </span>
                 <span>
-                  Đọc lần 1 trong 2 phút, không tra từ. Chỉ cần biết bài nói về ai, ở đâu, làm gì.
+                  {exitTest
+                    ? "Đọc lướt cả hai bài trước. Mỗi đáp án đều có câu chứng minh, trừ câu Not Given: bài không nhắc tới ý đó."
+                    : "Đọc lần 1 trong 2 phút, không tra từ. Chỉ cần biết bài nói về ai, ở đâu, làm gì."}
                 </span>
               </div>
             </div>
@@ -242,7 +326,7 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand">
-                    Luyện tập
+                    {exitTest ? "Kiểm tra đầu ra" : "Luyện tập"}
                   </div>
                   <h2 className="display mt-1 text-2xl text-ink">Câu hỏi</h2>
                 </div>
@@ -260,7 +344,9 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
                 className="mt-3"
               />
               <p className="mt-3 text-xs leading-relaxed text-muted">
-                Mỗi đáp án đều có một câu chứng minh trong bài. Làm xong tất cả rồi mới kiểm tra.
+                {exitTest
+                  ? "Làm xong tất cả rồi mới kiểm tra. Chỉ tính kết quả của lần làm đầu tiên."
+                  : "Mỗi đáp án đều có một câu chứng minh trong bài. Làm xong tất cả rồi mới kiểm tra."}
               </p>
             </div>
 
@@ -269,7 +355,7 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
                 id="reading-result"
                 aria-live="polite"
                 className={`card p-5 md:p-6 ${
-                  score === questions.length
+                  resultPositive
                     ? "border-brand/25 bg-brand-soft/25"
                     : "border-gold/25 bg-[#fdf9ef]"
                 }`}
@@ -277,7 +363,7 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   <div
                     className={`flex h-20 w-20 flex-shrink-0 flex-col items-center justify-center rounded-2xl ${
-                      score === questions.length
+                      resultPositive
                         ? "bg-brand-soft text-brand"
                         : "bg-[#f8edda] text-gold"
                     }`}
@@ -445,7 +531,9 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
                   </div>
                   <div className="mt-0.5 text-xs text-muted">
                     {checked
-                      ? "Ghi lại lỗi sai để lần sau đọc nhanh và chắc hơn."
+                      ? exitTest
+                        ? `Mức qua: ${readingExitTestPassMark(questions.length)}/${questions.length} câu.`
+                        : "Ghi lại lỗi sai để lần sau đọc nhanh và chắc hơn."
                       : "Đối chiếu lại với bài đọc trước khi kiểm tra đáp án."}
                   </div>
                 </div>
@@ -600,9 +688,21 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
             <span className="material-symbols-outlined text-[18px]">arrow_back</span>
             Danh sách bài đọc
           </Link>
-          <span className="text-xs text-muted">
-            Unit 2 · Countries &amp; Nationalities đang được cập nhật.
-          </span>
+          {nextUnit ? (
+            <Link
+              href={nextUnit.href}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+            >
+              {nextUnit.label}
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                arrow_forward
+              </span>
+            </Link>
+          ) : (
+            <span className="text-xs text-muted">
+              Qua bài này là đủ nền đọc để bắt đầu A2 Reading.
+            </span>
+          )}
         </div>
       </section>
     </>
@@ -628,10 +728,10 @@ function QuestionInput({
   onMatch: (itemId: string, value: string) => void;
   onText: (value: string) => void;
 }) {
-  if (question.kind === "true-false") {
+  if (question.kind === "true-false" || question.kind === "true-false-not-given") {
     return (
       <div className="flex flex-wrap gap-2">
-        {(["T", "F"] as const).map((value) => {
+        {trueFalseOptions(question).map((value) => {
           const active = choiceAnswers[question.id] === value;
           const isAnswer = question.answer === value;
           const wrongChoice = checked && active && !isAnswer;
@@ -656,7 +756,7 @@ function QuestionInput({
               } disabled:cursor-default`}
             >
               <span
-                className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                className={`flex h-5 min-w-5 items-center px-1 justify-center rounded-full text-[10px] font-bold ${
                   checked
                     ? isAnswer
                       ? "bg-brand text-white"
@@ -670,7 +770,7 @@ function QuestionInput({
               >
                 {value}
               </span>
-              {value === "T" ? "True" : "False"}
+              {value === "T" ? "True" : value === "F" ? "False" : "Not Given"}
             </button>
           );
         })}

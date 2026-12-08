@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LEVEL_CODES, LEVEL_META, isLevelCode, type LevelCode } from "@/lib/curriculum";
 import { getReadingUnitSummaries } from "@/lib/reading";
-import type { ReadingUnitSummary } from "@/lib/reading-types";
+import { isReadingExitTest, type ReadingUnitSummary } from "@/lib/reading-types";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
@@ -21,8 +21,54 @@ const LEVEL_NOTES: Record<LevelCode, string> = {
   C2: "Bài học thuật dài, xử lý nuance và lập luận phức tạp.",
 };
 
+/** Chỉ đếm unit học; bài kiểm tra đầu ra không tính là một unit. */
 function unitCountForLevel(units: ReadingUnitSummary[], code: LevelCode) {
-  return units.filter((unit) => unit.level === code).length;
+  return units.filter((unit) => unit.level === code && !isReadingExitTest(unit)).length;
+}
+
+function ReadingExitTestRow({ unit }: { unit: ReadingUnitSummary }) {
+  return (
+    <Link
+      href={`/reading/${unit.level.toLowerCase()}/${unit.slug}`}
+      className="group flex flex-col gap-4 rounded-xl border border-brand/25 bg-brand-soft/30 p-4 transition-all hover:border-brand/45 hover:bg-brand-soft/50 sm:flex-row sm:items-center"
+    >
+      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+        <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+          task_alt
+        </span>
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-bold text-ink">Kiểm tra đầu ra {unit.level}</h3>
+          <span className="rounded bg-surface px-2 py-0.5 text-[10px] font-semibold text-brand">
+            Sau Unit 10
+          </span>
+        </div>
+        <p className="mt-1 text-xs leading-relaxed text-muted">{unit.description}</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {unit.questionTypes.map((type) => (
+            <span
+              key={type}
+              className="rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold text-muted"
+            >
+              {type}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4 text-[11px] text-muted sm:flex-col sm:items-end sm:gap-0.5">
+        <span>{unit.lengthWords} từ</span>
+        <span>{unit.questionCount} câu hỏi</span>
+        <span>~{unit.estimatedMinutes} phút</span>
+      </div>
+
+      <span className="material-symbols-outlined hidden text-[20px] text-brand transition-transform group-hover:translate-x-0.5 sm:block">
+        arrow_forward
+      </span>
+    </Link>
+  );
 }
 
 function ReadingUnitRow({ unit }: { unit: ReadingUnitSummary }) {
@@ -82,7 +128,7 @@ export default async function ReadingPage({
   const visibleLevels = selected
     ? [selected]
     : LEVEL_CODES.filter((code) => unitCountForLevel(units, code) > 0);
-  const totalUnits = units.length;
+  const totalUnits = units.filter((unit) => !isReadingExitTest(unit)).length;
   const upcomingLevels = LEVEL_CODES.filter(
     (code) => !selected && unitCountForLevel(units, code) === 0,
   );
@@ -171,7 +217,9 @@ export default async function ReadingPage({
           <div className="space-y-8">
             {visibleLevels.map((code) => {
               const meta = LEVEL_META[code];
-              const levelUnits = units.filter((unit) => unit.level === code);
+              const levelEntries = units.filter((unit) => unit.level === code);
+              const levelUnits = levelEntries.filter((unit) => !isReadingExitTest(unit));
+              const exitTest = levelEntries.find((unit) => isReadingExitTest(unit));
 
               return (
                 <section key={code}>
@@ -205,6 +253,8 @@ export default async function ReadingPage({
                       {levelUnits.map((unit) => (
                         <ReadingUnitRow key={`${unit.level}-${unit.slug}`} unit={unit} />
                       ))}
+
+                      {exitTest ? <ReadingExitTestRow unit={exitTest} /> : null}
 
                       {levelUnits.length === 0 ? (
                         <div className="rounded-xl border border-dashed border-line bg-surface-muted/20 px-5 py-8 text-center">

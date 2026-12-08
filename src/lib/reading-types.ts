@@ -6,7 +6,31 @@ import type { LevelCode } from "./curriculum";
 // `src/lib/reading.ts`.
 // ---------------------------------------------------------------------------
 
-export type ReadingQuestionKind = "true-false" | "mcq" | "matching" | "short-answer";
+export type ReadingQuestionKind =
+  | "true-false"
+  | "true-false-not-given"
+  | "mcq"
+  | "matching"
+  | "short-answer";
+
+/** Slug của bài kiểm tra đầu ra mỗi level, nằm cùng bảng với các unit. */
+export const READING_EXIT_TEST_SLUG = "exit-test";
+
+/** Tỉ lệ câu đúng tối thiểu để qua bài kiểm tra đầu ra. */
+export const READING_EXIT_TEST_PASS_RATIO = 0.8;
+
+export function isReadingExitTest(unit: { slug: string }): boolean {
+  return unit.slug === READING_EXIT_TEST_SLUG;
+}
+
+export function readingExitTestPassMark(total: number): number {
+  return Math.ceil(total * READING_EXIT_TEST_PASS_RATIO);
+}
+
+/** Dòng bắt đầu bằng "## " trong passage là tiêu đề của một bài đọc con. */
+export function readingPassageHeading(paragraph: string): string | null {
+  return paragraph.startsWith("## ") ? paragraph.slice(3).trim() : null;
+}
 
 interface ReadingQuestionBase {
   id: string;
@@ -25,6 +49,11 @@ export interface ReadingChoiceOption {
   id: string;
   label: string;
   text: string;
+}
+
+export interface ReadingTrueFalseNotGivenQuestion extends ReadingQuestionBase {
+  kind: "true-false-not-given";
+  answer: "T" | "F" | "NG";
 }
 
 export interface ReadingMcqQuestion extends ReadingQuestionBase {
@@ -53,6 +82,7 @@ export interface ReadingShortAnswerQuestion extends ReadingQuestionBase {
 
 export type ReadingQuestion =
   | ReadingTrueFalseQuestion
+  | ReadingTrueFalseNotGivenQuestion
   | ReadingMcqQuestion
   | ReadingMatchingQuestion
   | ReadingShortAnswerQuestion;

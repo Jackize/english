@@ -5,6 +5,7 @@ import { createPrismaClient } from "../src/lib/prisma";
 import { buildVocabularyQuestions } from "../src/lib/vocabulary-quiz";
 import type { ReadingUnit } from "../src/lib/reading-types";
 import { A1_READING_UNITS } from "./a1-reading";
+import { a1ReadingExitTest } from "./a1-reading-exit-test";
 import {
   CURRICULUM,
   type SeedQuestion,
@@ -283,7 +284,11 @@ async function seedReadingUnit(levelId: string, data: ReadingUnit) {
       explanation: question.explanation,
       evidence: question.evidence ?? null,
       answerKey:
-        question.kind === "true-false" || question.kind === "mcq" ? question.answer : null,
+        question.kind === "true-false" ||
+        question.kind === "true-false-not-given" ||
+        question.kind === "mcq"
+          ? question.answer
+          : null,
       acceptedAnswers: question.kind === "short-answer" ? question.acceptedAnswers : [],
       modelAnswer: question.kind === "short-answer" ? question.modelAnswer : null,
       order: questionIndex,
@@ -466,7 +471,7 @@ async function main() {
     }
 
     if (!skipReading && levelData.code === "A1") {
-      for (const unitData of A1_READING_UNITS) {
+      for (const unitData of [...A1_READING_UNITS, a1ReadingExitTest]) {
         const result = await seedReadingUnit(level.id, unitData);
         readingUnitCount += 1;
         readingQuestionCount += result.questions;

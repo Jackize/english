@@ -15,7 +15,7 @@ export const a1ReadingExitTest: ReadingUnit = {
   passageTitle: "Two short texts",
   goal: "Kiểm tra bạn đã sẵn sàng sang A2 Reading chưa: 2 bài đọc mới, 15 câu, làm trong 30 phút, không tra từ. Đạt từ 12/15 câu là qua.",
   description:
-    "Hai bài đọc mới: thông báo của một câu lạc bộ bơi và chuyện cuối tuần ở vườn của ông. Có 3 câu Not Given để làm quen trước A2.",
+    "Hai bài đọc mới: thông báo của một câu lạc bộ bơi và chuyện cuối tuần ở vườn của ông. Có 3 câu True/False/Not Given để làm quen trước A2.",
   lengthWords: 417,
   estimatedMinutes: 30,
   timeLabel: "30 phút, không tra từ",
@@ -23,7 +23,7 @@ export const a1ReadingExitTest: ReadingUnit = {
   warmUp: [
     "Đặt đồng hồ 30 phút. Không tra từ điển, không mở lại bài của các unit.",
     "Đọc lướt cả hai bài trước, rồi làm Text A (câu 1–7) và Text B (câu 8–15).",
-    "Làm hết 15 câu rồi mới bấm Kiểm tra đáp án. Chỉ tính kết quả của lần làm đầu tiên.",
+    "Làm hết 15 câu rồi mới bấm Kiểm tra đáp án. Lấy điểm của lần làm đầu tiên làm điểm thật; các lần làm lại chỉ để ôn.",
     "Đạt từ 12/15 câu là sẵn sàng sang A2. Dưới mức đó, ôn lại các unit có lỗi sai rồi làm lại sau một tuần.",
   ],
   passage: [
@@ -327,7 +327,7 @@ export const a1ReadingExitTest: ReadingUnit = {
     intro:
       "Ở A2 bạn sẽ gặp thêm đáp án Not Given. False là bài nói ngược lại câu hỏi; Not Given là bài không nhắc tới thông tin đó. Nếu tìm mãi không thấy câu nào nói về ý đó, đừng tự suy ra, hãy chọn Not Given.",
     bullets: [
-      "Tìm từ khóa của câu hỏi trong bài (closed, alone, café).",
+      "Tìm từ khóa của câu hỏi trong bài (tên người, địa điểm, con số).",
       "Thấy câu nói ngược lại → False.",
       "Không có câu nào nói về ý đó → Not Given.",
     ],
@@ -335,15 +335,15 @@ export const a1ReadingExitTest: ReadingUnit = {
   mistakes: [
     {
       title: "Chọn False thay vì Not Given",
-      body: "Bài cấm ăn uống gần hồ bơi, nhưng không nói gì về quán cà phê. Không nhắc tới là Not Given.",
+      body: "Bài nói “The shop opens at 8 a.m.” còn câu hỏi là “The shop sells bread.” Bài không nhắc tới bánh mì thì chọn Not Given, không chọn False.",
     },
     {
       title: "Lấy nhầm con số đứng gần nhau",
-      body: "Text A có 40,000, 20,000 và 500,000; Text B có one hour và three hours. Đọc cả cụm từ đi kèm mỗi số.",
+      body: "Một bài thường có nhiều con số (giá vé, giờ mở cửa, số năm). Đọc cả cụm từ đi kèm mỗi số trước khi chọn.",
     },
     {
       title: "Quên ai là “I” trong bài",
-      body: "Text B do Thu kể, nên “I watered the vegetables” là việc của Thu, không phải của Khang.",
+      body: "Bài kể ở ngôi thứ nhất thì “I” là người kể. Xác định người kể là ai ngay từ câu đầu, rồi mới nối việc với người.",
     },
   ],
   source: "scripts/a1-reading-exit-test.ts",

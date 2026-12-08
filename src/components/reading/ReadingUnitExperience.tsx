@@ -113,7 +113,10 @@ function exitTestResultCopy(score: number, total: number) {
     return {
       passed: true,
       title: "Bạn đã sẵn sàng sang A2 Reading",
-      message: `Đạt ${score}/${total} câu, trên mức ${passMark}/${total}. Xem lại các câu sai, nhất là câu Not Given, vì A2 sẽ dùng dạng này thường xuyên.`,
+      message:
+        score === total
+          ? `Đúng cả ${total}/${total} câu. A2 sẽ dùng dạng Not Given thường xuyên, nên giữ thói quen tìm câu chứng minh trước khi chọn.`
+          : `Đạt ${score}/${total} câu, từ mức qua ${passMark}/${total} trở lên. Xem lại các câu sai, nhất là câu Not Given, vì A2 sẽ dùng dạng này thường xuyên.`,
     };
   }
 
@@ -333,7 +336,7 @@ export function ReadingUnitExperience({ unit }: { unit: ReadingUnit }) {
               />
               <p className="mt-3 text-xs leading-relaxed text-muted">
                 {exitTest
-                  ? "Làm xong tất cả rồi mới kiểm tra. Chỉ tính kết quả của lần làm đầu tiên."
+                  ? "Làm xong tất cả rồi mới kiểm tra. Lấy điểm của lần làm đầu tiên làm điểm thật."
                   : "Mỗi đáp án đều có một câu chứng minh trong bài. Làm xong tất cả rồi mới kiểm tra."}
               </p>
             </div>

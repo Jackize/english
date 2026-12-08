@@ -392,6 +392,15 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
     );
   }
 
+  function shuffle(list) {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
   function finished() {
     chrome.runtime.sendMessage({ type: "eg:done" }).catch(() => {});
   }
@@ -832,8 +841,9 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
   // Review: từ đến hạn (gõ đáp án) rồi câu sai cần ôn (trắc nghiệm)
   // ---------------------------------------------------------------------------
 
-  function reviewFlow(data) {
-    const queue = [
+  // retryQueue: làm lại ngay các mục vừa sai ở vòng trước, không tải lại từ máy chủ.
+  function reviewFlow(data, retryQueue) {
+    const queue = retryQueue || [
       ...data.vocab.map((item) => ({ kind: "vocab", item })),
       ...data.questions.map((item) => ({ kind: "question", item })),
     ];
@@ -842,7 +852,11 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
     let index = 0;
     let correctCount = 0;
     const results = [];
-    ui.setMeta(`Ôn tập · ${data.dueVocab} từ, ${data.dueQuestions} câu đến hạn`);
+    ui.setMeta(
+      retryQueue
+        ? `Làm lại · ${queue.length} mục sai`
+        : `Ôn tập · ${data.dueVocab} từ, ${data.dueQuestions} câu đến hạn`,
+    );
 
     function next() {
       index++;
@@ -877,6 +891,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
             speak(enVi ? item.prompt : r.expectedAnswer);
             if (r.correct) correctCount++;
             results.push({
+              entry: queue[index],
               correct: r.correct,
               term: enVi ? item.prompt : r.expectedAnswer,
               ipa: item.ipa,
@@ -942,6 +957,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
           const r = result.data;
           if (r.correct) correctCount++;
           results.push({
+            entry: queue[index],
             correct: r.correct,
             term: item.question.prompt,
             sub: `Đáp án: ${r.correctLabel}`,
@@ -987,8 +1003,17 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
     function done() {
       ui.setProgress(100);
       finished();
-      const remaining = data.dueVocab + data.dueQuestions - queue.length;
-      const wrong = results.filter((row) => !row.correct).length;
+      // Mục sai được hẹn lại ngay, nên "còn đến hạn" chỉ tính những mục chưa tải về.
+      const remaining = data.dueVocab + data.dueQuestions - data.vocab.length - data.questions.length;
+      const wrongEntries = results.filter((row) => !row.correct).map((row) => row.entry);
+      const wrong = wrongEntries.length;
+      const retryBtn = wrong
+        ? h(
+            "button",
+            { class: "btn", type: "button", onclick: () => reviewFlow(data, shuffle(wrongEntries)) },
+            `Làm lại ${wrong} mục sai`,
+          )
+        : null;
       ui.render(
         h(
           "div",
@@ -996,7 +1021,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
           h(
             "div",
             null,
-            h("h2", null, "Xong một lượt ôn"),
+            h("h2", null, retryQueue ? "Xong vòng làm lại" : "Xong một lượt ôn"),
             h(
               "p",
               { class: "lead muted" },
@@ -1011,9 +1036,12 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
           "div",
           { class: "actions" },
           remaining > 0 ? h("button", { class: "btn ghost", type: "button", onclick: () => start("review") }, "Ôn tiếp") : null,
-          h("button", { class: "btn", type: "button", onclick: close }, "Đóng"),
+          h("button", { class: wrong ? "btn ghost" : "btn", type: "button", onclick: close }, "Đóng"),
+          retryBtn,
         ),
       );
+      // Enter ngay sau khi xem kết quả = làm lại các mục sai.
+      retryBtn?.focus();
     }
 
     show();

@@ -261,7 +261,6 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
     return value.trim().toLowerCase().replace(/\s+/g, " ");
   }
 
-  const LETTERS = "ABCDEFGH";
   const TRACK_LABEL = { grammar: "Ngữ pháp", vocabulary: "Từ vựng" };
 
   // ---------------------------------------------------------------------------
@@ -271,6 +270,23 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
   let host = null;
   let ui = null;
   let savedOverflow = "";
+
+  // Giống web (useChoiceKeys): số 1–9 chọn đáp án trên mọi màn trắc nghiệm.
+  // Bắt ở pha capture của window để chạy trước phím tắt của trang (YouTube...).
+  function onChoiceKey(event) {
+    if (!ui || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!/^[1-9]$/.test(event.key)) return;
+    const target = event.composedPath()[0];
+    if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+    const choice = ui.body.querySelectorAll(".choice")[Number(event.key) - 1];
+    if (!choice) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (choice.disabled) return;
+    choice.click();
+    // Đáp án đã chọn xong thì chuyển focus sang nút chính để Enter đi tiếp.
+    ui?.body.querySelector(".actions .btn:not(:disabled)")?.focus({ preventScroll: true });
+  }
 
   function mount() {
     host = document.createElement("eg-growth-overlay");
@@ -306,7 +322,10 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
     savedOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
 
+    window.addEventListener("keydown", onChoiceKey, true);
+
     ui = {
+      body,
       closeBtn,
       setMeta: (text) => (meta.textContent = text),
       setProgress: (percent) => (fill.style.width = `${Math.max(0, Math.min(100, percent))}%`),
@@ -321,6 +340,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
 
   function close() {
     if (!host) return;
+    window.removeEventListener("keydown", onChoiceKey, true);
     host.remove();
     host = null;
     ui = null;
@@ -513,7 +533,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
               nextBtn.focus();
             },
           },
-          h("span", { class: "key" }, LETTERS[i]),
+          h("span", { class: "key" }, i + 1),
           h("span", null, choice.label),
         ),
       );
@@ -655,7 +675,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
                 nextBtn.disabled = false;
               },
             },
-            h("span", { class: "key" }, LETTERS[i]),
+            h("span", { class: "key" }, i + 1),
             h("span", null, label),
           ),
         );
@@ -897,7 +917,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
               nextBtn.focus();
             },
           },
-          h("span", { class: "key" }, LETTERS[i]),
+          h("span", { class: "key" }, i + 1),
           h("span", null, choice.label),
         ),
       );

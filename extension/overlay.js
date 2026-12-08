@@ -481,7 +481,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
   }
 
   /**
-   * Trắc nghiệm từng câu, chấm ngay qua /answer như trên trang. Dùng cho bài
+   * Trắc nghiệm từng câu: chọn đáp án rồi bấm "Kiểm tra" mới chấm qua /answer. Dùng cho bài
    * ngữ pháp và phần trắc nghiệm của bài kiểm tra từ vựng.
    */
   function choiceQuiz(lesson, { onDone, label = "Bài tập" }) {
@@ -492,13 +492,11 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
     function show() {
       const question = questions[index];
       ui.setProgress((index / questions.length) * 100);
-      let picked = false;
+      // Chọn đáp án chỉ đánh dấu; bấm "Kiểm tra" (hoặc Enter) mới chấm.
+      let selected = null;
+      let checked = false;
       const feedback = h("div");
-      const nextBtn = h(
-        "button",
-        { class: "btn", type: "button", disabled: true, onclick: () => (index + 1 < questions.length ? (index++, show()) : onDone(answers)) },
-        index + 1 < questions.length ? "Câu tiếp →" : "Nộp bài",
-      );
+      const nextBtn = h("button", { class: "btn", type: "button", disabled: true }, "Kiểm tra");
 
       const buttons = question.choices.map((choice, i) =>
         h(
@@ -506,37 +504,47 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
           {
             class: "choice",
             type: "button",
-            onclick: async () => {
-              if (picked) return;
-              picked = true;
-              answers[question.id] = choice.id;
-              buttons.forEach((b) => (b.disabled = true));
-              buttons[i].classList.add("selected");
-              const result = await call(`/api/lessons/${lesson.id}/answer`, "POST", { questionId: question.id, choiceId: choice.id });
-              if (result?.ok) {
-                const r = result.data;
-                buttons.forEach((b, j) => {
-                  const id = question.choices[j].id;
-                  if (id === r.correctChoiceId) b.classList.add("correct");
-                  else if (id === choice.id) b.classList.add("wrong");
-                });
-                feedback.replaceChildren(
-                  h(
-                    "div",
-                    { class: `feedback ${r.correct ? "ok" : "bad"}` },
-                    h("strong", null, r.correct ? "Chính xác. " : `Chưa đúng. Đáp án: ${r.correctLabel}. `),
-                    r.explanation ? inline(r.explanation) : null,
-                  ),
-                );
-              }
+            onclick: () => {
+              if (checked) return;
+              selected = i;
+              buttons.forEach((b, j) => b.classList.toggle("selected", j === i));
               nextBtn.disabled = false;
-              nextBtn.focus();
             },
           },
           h("span", { class: "key" }, i + 1),
           h("span", null, choice.label),
         ),
       );
+
+      nextBtn.addEventListener("click", async () => {
+        if (checked) return index + 1 < questions.length ? (index++, show()) : onDone(answers);
+        if (selected === null) return;
+        checked = true;
+        nextBtn.disabled = true;
+        const choice = question.choices[selected];
+        answers[question.id] = choice.id;
+        buttons.forEach((b) => (b.disabled = true));
+        const result = await call(`/api/lessons/${lesson.id}/answer`, "POST", { questionId: question.id, choiceId: choice.id });
+        if (result?.ok) {
+          const r = result.data;
+          buttons.forEach((b, j) => {
+            const id = question.choices[j].id;
+            if (id === r.correctChoiceId) b.classList.add("correct");
+            else if (id === choice.id) b.classList.add("wrong");
+          });
+          feedback.replaceChildren(
+            h(
+              "div",
+              { class: `feedback ${r.correct ? "ok" : "bad"}` },
+              h("strong", null, r.correct ? "Chính xác. " : `Chưa đúng. Đáp án: ${r.correctLabel}. `),
+              r.explanation ? inline(r.explanation) : null,
+            ),
+          );
+        }
+        nextBtn.textContent = index + 1 < questions.length ? "Câu tiếp →" : "Nộp bài";
+        nextBtn.disabled = false;
+        nextBtn.focus();
+      });
 
       ui.render(
         h("div", { class: "qhead" }, h("span", null, `${label} · Câu ${index + 1}/${questions.length}`), h("span", null, "Chọn một đáp án")),
@@ -882,46 +890,55 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
         return;
       }
 
-      let picked = false;
+      // Chọn đáp án chỉ đánh dấu; bấm "Kiểm tra" (hoặc Enter) mới chấm.
+      let selected = null;
+      let checked = false;
       const buttons = item.question.choices.map((choice, i) =>
         h(
           "button",
           {
             class: "choice",
             type: "button",
-            onclick: async () => {
-              if (picked) return;
-              picked = true;
-              buttons.forEach((b) => (b.disabled = true));
-              buttons[i].classList.add("selected");
-              const result = await call("/api/review", "POST", { itemId: item.id, choiceId: choice.id });
-              if (result?.ok) {
-                const r = result.data;
-                if (r.correct) correctCount++;
-                buttons.forEach((b, j) => {
-                  const id = item.question.choices[j].id;
-                  if (id === r.correctChoiceId) b.classList.add("correct");
-                  else if (id === choice.id) b.classList.add("wrong");
-                });
-                feedback.replaceChildren(
-                  h(
-                    "div",
-                    { class: `feedback ${r.correct ? "ok" : "bad"}` },
-                    h("strong", null, r.correct ? (r.mastered ? "Chính xác, câu này đã thuộc. " : `Chính xác, ôn lại sau ${r.intervalDays} ngày. `) : `Chưa đúng. Đáp án: ${r.correctLabel}. `),
-                    r.explanation ? inline(r.explanation) : null,
-                  ),
-                );
-              }
-              nextBtn.textContent = index + 1 < queue.length ? "Tiếp →" : "Xong";
+            onclick: () => {
+              if (checked) return;
+              selected = i;
+              buttons.forEach((b, j) => b.classList.toggle("selected", j === i));
               nextBtn.disabled = false;
-              nextBtn.focus();
             },
           },
           h("span", { class: "key" }, i + 1),
           h("span", null, choice.label),
         ),
       );
-      nextBtn.addEventListener("click", next);
+      nextBtn.addEventListener("click", async () => {
+        if (checked) return next();
+        if (selected === null) return;
+        checked = true;
+        nextBtn.disabled = true;
+        const choice = item.question.choices[selected];
+        buttons.forEach((b) => (b.disabled = true));
+        const result = await call("/api/review", "POST", { itemId: item.id, choiceId: choice.id });
+        if (result?.ok) {
+          const r = result.data;
+          if (r.correct) correctCount++;
+          buttons.forEach((b, j) => {
+            const id = item.question.choices[j].id;
+            if (id === r.correctChoiceId) b.classList.add("correct");
+            else if (id === choice.id) b.classList.add("wrong");
+          });
+          feedback.replaceChildren(
+            h(
+              "div",
+              { class: `feedback ${r.correct ? "ok" : "bad"}` },
+              h("strong", null, r.correct ? (r.mastered ? "Chính xác, câu này đã thuộc. " : `Chính xác, ôn lại sau ${r.intervalDays} ngày. `) : `Chưa đúng. Đáp án: ${r.correctLabel}. `),
+              r.explanation ? inline(r.explanation) : null,
+            ),
+          );
+        }
+        nextBtn.textContent = index + 1 < queue.length ? "Tiếp →" : "Xong";
+        nextBtn.disabled = false;
+        nextBtn.focus();
+      });
 
       ui.render(head, h("div", { class: "prompt" }, inline(item.question.prompt)), h("div", { class: "choices" }, buttons), feedback, h("div", { class: "actions" }, nextBtn));
     }

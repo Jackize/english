@@ -96,6 +96,15 @@ Sau mỗi 2 unit, tự cho điểm theo 5 tiêu chí dưới đây (áp dụng c
 - **5–7 điểm:** Ôn lại từ vựng và làm lại các unit bị sai.
 - **0–4 điểm:** Học lại Unit 1–4, đọc chậm hơn và tra từ trước khi làm bài.
 
+**Bài kiểm tra đầu ra (trên app: A1 Reading › Kiểm tra đầu ra).** Thang tự đánh giá đo cách bạn làm các bài đã học. Để biết bạn đọc được bài *mới* hay chưa, làm bài kiểm tra đầu ra sau Unit 10:
+
+- 2 bài đọc chưa gặp (khoảng 210 từ mỗi bài), 15 câu: True/False/Not Given (3), True/False (3), trắc nghiệm (4), matching (1), trả lời ngắn (4).
+- 30 phút, không tra từ, chỉ tính lần làm đầu tiên.
+- **Đạt từ 12/15 câu (80%)** và có 8–10 điểm tự đánh giá: chuyển sang A2 Reading.
+- Dưới 12/15: ôn lại các unit có cùng dạng lỗi, làm lại bài sau một tuần.
+- 3 câu Not Given là để làm quen trước A2; sai cả 3 câu này vẫn có thể qua nếu đúng hết các câu còn lại.
+- Nội dung bài kiểm tra: `scripts/a1-reading-exit-test.ts`.
+
 ## 7. Lịch học gợi ý
 
 | Tuần | Buổi 1 | Buổi 2 | Buổi 3 |
@@ -1132,6 +1141,6 @@ Bạn đã có nền đọc hiểu cơ bản. Để chuẩn bị cho A2 và IELT
 2. **Học 5 từ mỗi ngày** từ bảng Vocabulary, viết một câu mới với mỗi từ.
 3. **Đọc thêm bài ngắn** về chủ đề quen thuộc: gia đình, trường học, thành phố, đồ ăn. Chọn bài 150–250 từ.
 4. **Luyện đọc thành tiếng** 3–5 phút mỗi ngày để quen âm và nhịp câu.
-5. **Chuyển lên A2 Reading** khi bạn đạt 8–10 điểm trong bảng tự đánh giá và làm đúng ít nhất 8/12 câu ở Unit 10.
+5. **Chuyển lên A2 Reading** khi bạn đạt 8–10 điểm trong bảng tự đánh giá, làm đúng ít nhất 8/12 câu ở Unit 10 và đạt từ 12/15 câu ở bài kiểm tra đầu ra.
 
 > **Ghi chú nội dung:** Toàn bộ bài đọc trong pack này là bài viết gốc cho mục đích học tập. Không có nội dung nào được sao chép từ sách, báo hay website khác.

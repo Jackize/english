@@ -1,0 +1,350 @@
+import { READING_EXIT_TEST_SLUG, type ReadingUnit } from "../src/lib/reading-types";
+
+// ---------------------------------------------------------------------------
+// Bài kiểm tra đầu ra A1 Reading: 2 bài đọc chưa gặp trong 10 unit, 15 câu.
+// Đạt từ 12/15 câu (80%) là sẵn sàng chuyển sang A2 Reading.
+// Tiêu chí và cách dùng: docs/curriculum/levels/a1/reading.md, mục 6.
+// ---------------------------------------------------------------------------
+
+export const a1ReadingExitTest: ReadingUnit = {
+  level: "A1",
+  slug: READING_EXIT_TEST_SLUG,
+  unitNumber: 11,
+  unitTotal: 10,
+  title: "A1 Reading Exit Test",
+  passageTitle: "Two short texts",
+  goal: "Kiểm tra bạn đã sẵn sàng sang A2 Reading chưa: 2 bài đọc mới, 15 câu, làm trong 30 phút, không tra từ. Đạt từ 12/15 câu là qua.",
+  description:
+    "Hai bài đọc mới: thông báo của một câu lạc bộ bơi và chuyện cuối tuần ở vườn của ông. Có 3 câu Not Given để làm quen trước A2.",
+  lengthWords: 417,
+  estimatedMinutes: 30,
+  timeLabel: "30 phút, không tra từ",
+  questionTypes: ["True/False/Not Given", "True/False", "Trắc nghiệm", "Matching", "Trả lời ngắn"],
+  warmUp: [
+    "Đặt đồng hồ 30 phút. Không tra từ điển, không mở lại bài của các unit.",
+    "Đọc lướt cả hai bài trước, rồi làm Text A (câu 1–7) và Text B (câu 8–15).",
+    "Làm hết 15 câu rồi mới bấm Kiểm tra đáp án. Chỉ tính kết quả của lần làm đầu tiên.",
+    "Đạt từ 12/15 câu là sẵn sàng sang A2. Dưới mức đó, ôn lại các unit có lỗi sai rồi làm lại sau một tuần.",
+  ],
+  passage: [
+    "## Text A · Green Park Swimming Club",
+    "Welcome to Green Park Swimming Club! Our pool is next to Green Park, on Le Loi Street. It is open from Tuesday to Sunday. On Monday, the pool is closed for cleaning. It is a big pool, and the water is always clean and warm.",
+    "The pool opens at 6 a.m. and closes at 9 p.m. Children under ten can swim from 8 a.m. to 5 p.m. only, and they must come with an adult. On public holidays, the pool closes at 6 p.m.",
+    "A ticket costs 40,000 dong for adults and 20,000 dong for children. You can also buy a monthly card. It costs 500,000 dong, and you can swim every day.",
+    "We have swimming classes for beginners on Saturday and Sunday mornings. Each class is one hour long. The teacher is Mr Long. He was a swimmer in the national team. There are eight students in each class, so please book early.",
+    "Please read our rules. You must wear a swimming cap. You cannot eat or drink near the pool. Children must not run near the water. Please leave your bags in the lockers. There is a small shop next to the front desk. It sells swimming caps, towels and goggles. For more information, ask at the front desk.",
+    "## Text B · My Grandfather's Garden",
+    "My name is Thu. I live in Ha Noi with my parents. My grandfather lives in a small village near Bac Ninh. He is seventy-two years old, but he is very strong. Every morning, he works in his garden for three hours. He also has a dog called Vang.",
+    "Last weekend, my brother Khang and I visited him. We went there by bus. It was sunny and hot. The trip took one hour. Grandfather was at the bus stop with his old bicycle. He was very happy to see us.",
+    "His garden is behind the house. It is not very big, but there are many things in it. There are banana trees, tomatoes and green vegetables. There are also ten chickens. Khang likes the chickens, but I like the flowers next to the gate.",
+    "On Saturday, we helped Grandfather. I watered the vegetables, and Khang collected eggs. In the evening, Grandmother cooked fish soup with vegetables from the garden. It was delicious. After dinner, Grandfather told us stories about his life as a young farmer.",
+    "On Sunday afternoon, we took the bus home. Grandfather gave us a big bag of tomatoes for our mother. She was very happy. I want to visit him again next month.",
+  ],
+  groups: [
+    {
+      id: "text-a-tfng",
+      badge: "A",
+      label: "Text A · True, False or Not Given",
+      instructionVi:
+        "Chọn True nếu bài nói đúng như vậy, False nếu bài nói ngược lại, Not Given nếu bài không nhắc tới thông tin đó.",
+      questions: [
+        {
+          id: "q1",
+          number: 1,
+          kind: "true-false-not-given",
+          prompt: "The pool is closed on Monday.",
+          answer: "T",
+          evidence: "On Monday, the pool is closed for cleaning.",
+          explanation: "Bài nói rõ thứ Hai hồ bơi đóng cửa để vệ sinh.",
+        },
+        {
+          id: "q2",
+          number: 2,
+          kind: "true-false-not-given",
+          prompt: "A child under ten can swim at the pool alone.",
+          answer: "F",
+          evidence: "Children under ten can swim from 8 a.m. to 5 p.m. only, and they must come with an adult.",
+          explanation:
+            "Trẻ dưới mười tuổi phải đi cùng người lớn (must come with an adult), nên “alone” (một mình) là ngược với bài.",
+        },
+        {
+          id: "q3",
+          number: 3,
+          kind: "true-false-not-given",
+          prompt: "The club has a café for swimmers.",
+          answer: "NG",
+          explanation:
+            "Bài chỉ nói không được ăn uống gần hồ bơi (near the pool), không nói câu lạc bộ có hay không có quán cà phê. Bài không nhắc tới thì chọn Not Given, không chọn False.",
+        },
+      ],
+    },
+    {
+      id: "text-a-mcq",
+      badge: "B",
+      label: "Text A · Multiple choice",
+      instructionVi: "Chọn đáp án đúng A, B, C hoặc D.",
+      questions: [
+        {
+          id: "q4",
+          number: 4,
+          kind: "mcq",
+          prompt: "How much is a monthly card?",
+          options: [
+            { id: "a", label: "A", text: "20,000 dong" },
+            { id: "b", label: "B", text: "40,000 dong" },
+            { id: "c", label: "C", text: "500,000 dong" },
+            { id: "d", label: "D", text: "5,000,000 dong" },
+          ],
+          answer: "c",
+          evidence: "You can also buy a monthly card. It costs 500,000 dong, and you can swim every day.",
+          explanation:
+            "40,000 là vé người lớn, 20,000 là vé trẻ em. Thẻ tháng (monthly card) giá 500,000 đồng.",
+        },
+        {
+          id: "q5",
+          number: 5,
+          kind: "mcq",
+          prompt: "When are the classes for beginners?",
+          options: [
+            { id: "a", label: "A", text: "On Monday evenings" },
+            { id: "b", label: "B", text: "On Saturday and Sunday mornings" },
+            { id: "c", label: "C", text: "Every day from 6 a.m." },
+            { id: "d", label: "D", text: "From Tuesday to Sunday" },
+          ],
+          answer: "b",
+          evidence: "We have swimming classes for beginners on Saturday and Sunday mornings.",
+          explanation:
+            "“Tuesday to Sunday” là những ngày hồ bơi mở cửa, không phải lịch lớp học. Lớp cho người mới học vào sáng thứ Bảy và Chủ nhật.",
+        },
+      ],
+    },
+    {
+      id: "text-a-short",
+      badge: "C",
+      label: "Text A · Short answer",
+      instructionVi: "Trả lời ngắn bằng tiếng Anh, dùng từ trong bài.",
+      questions: [
+        {
+          id: "q6",
+          number: 6,
+          kind: "short-answer",
+          prompt: "What must you wear in the pool?",
+          acceptedAnswers: [
+            "a swimming cap",
+            "swimming cap",
+            "a swim cap",
+            "swim cap",
+            "you must wear a swimming cap",
+            "I must wear a swimming cap",
+          ],
+          modelAnswer: "A swimming cap.",
+          evidence: "You must wear a swimming cap.",
+          explanation: "Quy định đầu tiên: phải đội mũ bơi (swimming cap).",
+        },
+        {
+          id: "q7",
+          number: 7,
+          kind: "short-answer",
+          prompt: "Where can you leave your bags?",
+          acceptedAnswers: [
+            "in the lockers",
+            "the lockers",
+            "lockers",
+            "in lockers",
+            "in the locker",
+            "in a locker",
+            "you can leave them in the lockers",
+          ],
+          modelAnswer: "In the lockers.",
+          evidence: "Please leave your bags in the lockers.",
+          explanation: "Bài yêu cầu để túi trong tủ đồ (lockers).",
+        },
+      ],
+    },
+    {
+      id: "text-b-tf",
+      badge: "D",
+      label: "Text B · True or False",
+      instructionVi: "Chọn T (True) hoặc F (False) cho mỗi câu.",
+      questions: [
+        {
+          id: "q8",
+          number: 8,
+          kind: "true-false",
+          prompt: "Thu's grandfather lives in Ha Noi.",
+          answer: "F",
+          evidence: "I live in Ha Noi with my parents. My grandfather lives in a small village near Bac Ninh.",
+          explanation:
+            "Thu sống ở Hà Nội; ông sống ở một ngôi làng gần Bắc Ninh. Đừng nhầm người nói với người được nhắc tới.",
+        },
+        {
+          id: "q9",
+          number: 9,
+          kind: "true-false",
+          prompt: "Thu and Khang went to the village by bus.",
+          answer: "T",
+          evidence: "We went there by bus.",
+          explanation: "Hai anh em đi xe buýt. Chiếc xe đạp là của ông, không phải phương tiện của hai bạn.",
+        },
+        {
+          id: "q10",
+          number: 10,
+          kind: "true-false",
+          prompt: "The garden is in front of the house.",
+          answer: "F",
+          evidence: "His garden is behind the house.",
+          explanation: "Behind là phía sau, ngược với in front of (phía trước).",
+        },
+      ],
+    },
+    {
+      id: "text-b-matching",
+      badge: "E",
+      label: "Text B · Matching",
+      instructionVi: "Nối mỗi người (1–4) với việc họ làm (a–e). Có một đáp án thừa.",
+      questions: [
+        {
+          id: "q11",
+          number: 11,
+          kind: "matching",
+          prompt: "Match 1–4 with a–e.",
+          left: [
+            { id: "grandfather", label: "1. Grandfather" },
+            { id: "thu", label: "2. Thu" },
+            { id: "khang", label: "3. Khang" },
+            { id: "grandmother", label: "4. Grandmother" },
+          ],
+          right: [
+            { id: "a", label: "a. cooked fish soup" },
+            { id: "b", label: "b. collected eggs" },
+            { id: "c", label: "c. watered the vegetables" },
+            { id: "d", label: "d. works in the garden every morning" },
+            { id: "e", label: "e. bought tomatoes at the market" },
+          ],
+          answer: { grandfather: "d", thu: "c", khang: "b", grandmother: "a" },
+          evidence:
+            "Every morning, he works in his garden for three hours. · I watered the vegetables, and Khang collected eggs. · Grandmother cooked fish soup.",
+          explanation:
+            "Câu “I watered the vegetables” là của Thu vì Thu là người kể (I). Đáp án e thừa: cà chua là ông cho, không phải mua ở chợ.",
+        },
+      ],
+    },
+    {
+      id: "text-b-mcq",
+      badge: "F",
+      label: "Text B · Multiple choice",
+      instructionVi: "Chọn đáp án đúng A, B, C hoặc D.",
+      questions: [
+        {
+          id: "q12",
+          number: 12,
+          kind: "mcq",
+          prompt: "How old is Thu's grandfather?",
+          options: [
+            { id: "a", label: "A", text: "62" },
+            { id: "b", label: "B", text: "70" },
+            { id: "c", label: "C", text: "72" },
+            { id: "d", label: "D", text: "27" },
+          ],
+          answer: "c",
+          evidence: "He is seventy-two years old, but he is very strong.",
+          explanation: "Seventy-two là 72. Đọc cả cụm số, đừng dừng ở “seventy”.",
+        },
+        {
+          id: "q13",
+          number: 13,
+          kind: "mcq",
+          prompt: "What did Grandfather give Thu and Khang?",
+          options: [
+            { id: "a", label: "A", text: "Some eggs" },
+            { id: "b", label: "B", text: "A big bag of tomatoes" },
+            { id: "c", label: "C", text: "His old bicycle" },
+            { id: "d", label: "D", text: "Some fish soup" },
+          ],
+          answer: "b",
+          evidence: "Grandfather gave us a big bag of tomatoes for our mother.",
+          explanation: "Ông cho một túi cà chua lớn để mang về cho mẹ.",
+        },
+      ],
+    },
+    {
+      id: "text-b-short",
+      badge: "G",
+      label: "Text B · Short answer",
+      instructionVi: "Trả lời ngắn bằng tiếng Anh, dùng từ trong bài.",
+      questions: [
+        {
+          id: "q14",
+          number: 14,
+          kind: "short-answer",
+          prompt: "How long did the bus trip take?",
+          acceptedAnswers: [
+            "one hour",
+            "1 hour",
+            "an hour",
+            "one hour long",
+            "it took one hour",
+            "it took 1 hour",
+            "it took an hour",
+          ],
+          modelAnswer: "One hour.",
+          evidence: "The trip took one hour.",
+          explanation: "Chuyến xe buýt mất một tiếng. Ba tiếng (three hours) là thời gian ông làm vườn mỗi sáng.",
+        },
+        {
+          id: "q15",
+          number: 15,
+          kind: "short-answer",
+          prompt: "What does Thu like in the garden?",
+          acceptedAnswers: [
+            "the flowers",
+            "flowers",
+            "the flowers next to the gate",
+            "flowers next to the gate",
+            "she likes the flowers",
+            "she likes the flowers next to the gate",
+            "the flowers by the gate",
+          ],
+          modelAnswer: "The flowers (next to the gate).",
+          evidence: "Khang likes the chickens, but I like the flowers next to the gate.",
+          explanation: "Khang thích đàn gà; Thu (I) thích những bông hoa cạnh cổng.",
+        },
+      ],
+    },
+  ],
+  vocabulary: [
+    { word: "pool", ipa: "/puːl/", meaningVi: "hồ bơi", example: "The pool opens at 6 a.m." },
+    { word: "ticket", ipa: "/ˈtɪkɪt/", meaningVi: "vé", example: "A ticket costs 40,000 dong." },
+    { word: "monthly", ipa: "/ˈmʌnθli/", meaningVi: "hằng tháng", example: "I buy a monthly card." },
+    { word: "beginner", ipa: "/bɪˈɡɪnə/", meaningVi: "người mới học", example: "This class is for beginners." },
+    { word: "locker", ipa: "/ˈlɒkə/", meaningVi: "tủ khóa đồ", example: "Leave your bag in the locker." },
+    { word: "village", ipa: "/ˈvɪlɪdʒ/", meaningVi: "ngôi làng", example: "My grandfather lives in a village." },
+    { word: "collect", ipa: "/kəˈlekt/", meaningVi: "thu nhặt, gom", example: "Khang collected eggs." },
+    { word: "delicious", ipa: "/dɪˈlɪʃəs/", meaningVi: "ngon", example: "The soup was delicious." },
+  ],
+  skill: {
+    title: "True, False hay Not Given?",
+    intro:
+      "Ở A2 bạn sẽ gặp thêm đáp án Not Given. False là bài nói ngược lại câu hỏi; Not Given là bài không nhắc tới thông tin đó. Nếu tìm mãi không thấy câu nào nói về ý đó, đừng tự suy ra, hãy chọn Not Given.",
+    bullets: [
+      "Tìm từ khóa của câu hỏi trong bài (closed, alone, café).",
+      "Thấy câu nói ngược lại → False.",
+      "Không có câu nào nói về ý đó → Not Given.",
+    ],
+  },
+  mistakes: [
+    {
+      title: "Chọn False thay vì Not Given",
+      body: "Bài cấm ăn uống gần hồ bơi, nhưng không nói gì về quán cà phê. Không nhắc tới là Not Given.",
+    },
+    {
+      title: "Lấy nhầm con số đứng gần nhau",
+      body: "Text A có 40,000, 20,000 và 500,000; Text B có one hour và three hours. Đọc cả cụm từ đi kèm mỗi số.",
+    },
+    {
+      title: "Quên ai là “I” trong bài",
+      body: "Text B do Thu kể, nên “I watered the vegetables” là việc của Thu, không phải của Khang.",
+    },
+  ],
+  source: "scripts/a1-reading-exit-test.ts",
+};

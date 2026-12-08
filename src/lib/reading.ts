@@ -47,6 +47,8 @@ function isRenderableQuestion(row: { kind: string; answerKey: string | null }) {
   switch (row.kind) {
     case "true-false":
       return row.answerKey === "T" || row.answerKey === "F";
+    case "true-false-not-given":
+      return row.answerKey === "T" || row.answerKey === "F" || row.answerKey === "NG";
     case "mcq":
     case "matching":
     case "short-answer":
@@ -73,6 +75,13 @@ function toReadingQuestion(row: ReadingQuestionRecord): ReadingQuestion | null {
       if (answer !== "T" && answer !== "F") return null;
 
       return { ...base, kind: "true-false", answer };
+    }
+
+    case "true-false-not-given": {
+      const answer = row.answerKey;
+      if (answer !== "T" && answer !== "F" && answer !== "NG") return null;
+
+      return { ...base, kind: "true-false-not-given", answer };
     }
 
     case "mcq":

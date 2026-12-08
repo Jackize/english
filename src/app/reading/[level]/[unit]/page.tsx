@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LEVEL_META } from "@/lib/curriculum";
 import { getReadingUnit } from "@/lib/reading";
-import { getReadingQuestionCount } from "@/lib/reading-types";
+import {
+  getReadingQuestionCount,
+  isReadingExitTest,
+  readingExitTestPassMark,
+} from "@/lib/reading-types";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import dynamic from "next/dynamic";
@@ -32,7 +36,9 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${unit.level} Reading Unit ${unit.unitNumber}: ${unit.title}`,
+    title: isReadingExitTest(unit)
+      ? `${unit.level} Reading: kiểm tra đầu ra`
+      : `${unit.level} Reading Unit ${unit.unitNumber}: ${unit.title}`,
     description: unit.goal,
   };
 }
@@ -49,6 +55,8 @@ export default async function ReadingUnitPage({
 
   const meta = LEVEL_META[unit.level];
   const questionCount = getReadingQuestionCount(unit);
+  const exitTest = isReadingExitTest(unit);
+  const unitLabel = exitTest ? "Kiểm tra đầu ra" : `Unit ${unit.unitNumber}`;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -65,7 +73,7 @@ export default async function ReadingUnitPage({
                 {unit.level}
               </Link>
               <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-              <span className="text-ink">Unit {unit.unitNumber}</span>
+              <span className="text-ink">{unitLabel}</span>
             </nav>
 
             <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -81,7 +89,7 @@ export default async function ReadingUnitPage({
                     Pre-IELTS
                   </span>
                   <span className="rounded-full border border-line px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-                    Unit {unit.unitNumber} / {unit.unitTotal}
+                    {exitTest ? `Sau Unit ${unit.unitTotal}` : `Unit ${unit.unitNumber} / ${unit.unitTotal}`}
                   </span>
                 </div>
 
@@ -116,7 +124,7 @@ export default async function ReadingUnitPage({
 
               <div className="w-full max-w-xs rounded-xl border border-line bg-background p-4">
                 <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-                  Trong unit này
+                  {exitTest ? "Trong bài kiểm tra" : "Trong unit này"}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {unit.questionTypes.map((type) => (
@@ -129,8 +137,9 @@ export default async function ReadingUnitPage({
                   ))}
                 </div>
                 <div className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
-                  A1 là pre-IELTS: bài ngắn, không tính giờ, ưu tiên hiểu đúng và tìm được câu
-                  chứng minh.
+                  {exitTest
+                    ? `Qua khi đúng từ ${readingExitTestPassMark(questionCount)}/${questionCount} câu. Bài dùng 2 bài đọc mới, không có trong 10 unit.`
+                    : "A1 là pre-IELTS: bài ngắn, không tính giờ, ưu tiên hiểu đúng và tìm được câu chứng minh."}
                 </div>
               </div>
             </div>

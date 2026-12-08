@@ -7,6 +7,7 @@ import {
   type ReadingQuestion,
   type ReadingUnit,
 } from "@/lib/reading-types";
+import { isShortAnswerCorrect } from "@/lib/reading-answer";
 import { ProgressBar } from "@/components/ui/Progress";
 import { speakEnglish } from "@/lib/speech";
 
@@ -16,15 +17,6 @@ type TextAnswers = Record<string, string>;
 
 function speak(text: string) {
   speakEnglish(text, { rate: 0.95 });
-}
-
-function normalizeAnswer(value: string) {
-  return value
-    .toLowerCase()
-    .replace(/[’']/g, "'")
-    .replace(/[.,!?;:"]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function isAnswered(
@@ -58,12 +50,8 @@ function isCorrect(
       return question.left.every(
         (item) => matches[question.id]?.[item.id] === question.answer[item.id],
       );
-    case "short-answer": {
-      const normalized = normalizeAnswer(texts[question.id] ?? "");
-      return question.acceptedAnswers.some(
-        (answer) => normalizeAnswer(answer) === normalized,
-      );
-    }
+    case "short-answer":
+      return isShortAnswerCorrect(texts[question.id] ?? "", question.acceptedAnswers);
   }
 }
 

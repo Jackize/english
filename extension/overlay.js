@@ -126,6 +126,18 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
 .badge { width: 64px; height: 64px; border-radius: 20px; margin: 0 auto; background: #e6f3ea; color: #17663d; display: grid; place-items: center; font-size: 30px; }
 .list { margin-top: 20px; text-align: left; display: grid; gap: 8px; }
 .list .item { padding: 12px 14px; border-radius: 12px; background: #fdf1ef; font-size: 14px; line-height: 1.5; }
+.results { margin-top: 22px; text-align: left; display: grid; gap: 8px; list-style: none; padding: 0; }
+.results li { display: flex; gap: 12px; align-items: flex-start; padding: 11px 14px; border-radius: 12px; border: 1px solid #e1e7dd; background: #fff; }
+.results li.bad { border-color: #f0c7c1; background: #fdf1ef; }
+.results .mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: #17663d; margin-top: 1px; }
+.results li.bad .mark { background: #b42318; }
+.results .term { font-weight: 600; color: #0e1e15; }
+.results li.bad .term { color: #b42318; }
+.results .sub { font-size: 13.5px; color: #5a6860; line-height: 1.5; }
+.results li.bad .sub { color: #0e1e15; }
+.results .yours { font-size: 12.5px; color: #b42318; margin-top: 2px; }
+.result-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.result-head .big-num { font-size: 44px; }
 .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #e6f3ea; border-top-color: #17663d; margin: 60px auto 14px; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -829,6 +841,7 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
 
     let index = 0;
     let correctCount = 0;
+    const results = [];
     ui.setMeta(`Ôn tập · ${data.dueVocab} từ, ${data.dueQuestions} câu đến hạn`);
 
     function next() {
@@ -863,6 +876,13 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
             // Giống web: đọc từ tiếng Anh sau khi kiểm tra (tránh lộ đáp án trước).
             speak(enVi ? item.prompt : r.expectedAnswer);
             if (r.correct) correctCount++;
+            results.push({
+              correct: r.correct,
+              term: enVi ? item.prompt : r.expectedAnswer,
+              ipa: item.ipa,
+              sub: enVi ? r.expectedAnswer : item.prompt,
+              yours: input.value.trim(),
+            });
             input.classList.add(r.correct ? "ok" : "bad");
             feedback.replaceChildren(
               h(
@@ -921,6 +941,12 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
         if (result?.ok) {
           const r = result.data;
           if (r.correct) correctCount++;
+          results.push({
+            correct: r.correct,
+            term: item.question.prompt,
+            sub: `Đáp án: ${r.correctLabel}`,
+            yours: choice.label,
+          });
           buttons.forEach((b, j) => {
             const id = item.question.choices[j].id;
             if (id === r.correctChoiceId) b.classList.add("correct");
@@ -943,23 +969,49 @@ input[type=text].bad { border-color: #b42318; background: #fdf1ef; }
       ui.render(head, h("div", { class: "prompt" }, inline(item.question.prompt)), h("div", { class: "choices" }, buttons), feedback, h("div", { class: "actions" }, nextBtn));
     }
 
+    function resultRow(row) {
+      return h(
+        "li",
+        { class: row.correct ? "" : "bad" },
+        h("span", { class: "mark", "aria-label": row.correct ? "Đúng" : "Sai" }, row.correct ? "✓" : "✕"),
+        h(
+          "div",
+          null,
+          h("div", null, h("span", { class: "term" }, inline(row.term)), row.ipa ? h("span", { class: "muted small", style: "margin-left:8px" }, row.ipa) : null),
+          h("div", { class: "sub" }, row.sub),
+          row.correct ? null : h("div", { class: "yours" }, `Bạn trả lời: ${row.yours || "(để trống)"}`),
+        ),
+      );
+    }
+
     function done() {
       ui.setProgress(100);
       finished();
       const remaining = data.dueVocab + data.dueQuestions - queue.length;
+      const wrong = results.filter((row) => !row.correct).length;
       ui.render(
         h(
           "div",
-          { class: "center-box" },
-          h("div", { class: "big-num" }, `${correctCount}/${queue.length}`),
-          h("h2", { style: "margin-top:14px" }, "Xong một lượt ôn"),
-          h("p", { class: "lead muted" }, remaining > 0 ? `Còn ${remaining} mục đến hạn hôm nay.` : "Đã ôn hết các mục đến hạn hôm nay."),
+          { class: "result-head" },
           h(
             "div",
-            { class: "actions center" },
-            remaining > 0 ? h("button", { class: "btn ghost", type: "button", onclick: () => start("review") }, "Ôn tiếp") : null,
-            h("button", { class: "btn", type: "button", onclick: close }, "Đóng"),
+            null,
+            h("h2", null, "Xong một lượt ôn"),
+            h(
+              "p",
+              { class: "lead muted" },
+              wrong > 0 ? `Sai ${wrong} mục, tô đỏ bên dưới. ` : "Đúng hết lượt này. ",
+              remaining > 0 ? `Còn ${remaining} mục đến hạn hôm nay.` : "Đã ôn hết các mục đến hạn hôm nay.",
+            ),
           ),
+          h("div", { class: "big-num" }, `${correctCount}/${queue.length}`),
+        ),
+        h("ul", { class: "results", "aria-label": "Các mục đã ôn" }, results.map(resultRow)),
+        h(
+          "div",
+          { class: "actions" },
+          remaining > 0 ? h("button", { class: "btn ghost", type: "button", onclick: () => start("review") }, "Ôn tiếp") : null,
+          h("button", { class: "btn", type: "button", onclick: close }, "Đóng"),
         ),
       );
     }

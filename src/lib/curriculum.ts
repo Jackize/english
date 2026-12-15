@@ -78,3 +78,17 @@ export type TrackKey = keyof typeof TRACK_META;
 export function levelSortValue(code: string) {
   return (LEVEL_CODES as readonly string[]).indexOf(code);
 }
+
+/**
+ * Các cấp độ mà kế hoạch tự giao bài: từ cấp độ bắt đầu trở lên. Cấp độ thấp
+ * hơn vẫn mở để học, nhưng không tự chen vào kế hoạch. Trang chủ, /daily và
+ * tiện ích trình duyệt đều phải đi qua hàm này để chỉ cùng một bài tiếp theo.
+ */
+export function levelsFromStart<T extends { code: string }>(
+  levels: T[],
+  startLevel: LevelCode | null,
+): T[] {
+  if (!startLevel) return levels;
+  const start = levelSortValue(startLevel);
+  return levels.filter((level) => levelSortValue(level.code) >= start);
+}

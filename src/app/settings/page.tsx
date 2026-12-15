@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { getOverview } from "@/lib/learning";
 import { getLearnedVocabularyCount } from "@/lib/vocab-review";
 import { LEVEL_META } from "@/lib/curriculum";
+import { examCountdown, formatBand, formatDayKey } from "@/lib/exam";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { GoalSettings } from "@/components/settings/GoalSettings";
@@ -21,8 +22,8 @@ export default async function SettingsPage() {
     getOverview(session.user.id),
     getLearnedVocabularyCount(session.user.id),
   ]);
-  const target = overview.onboarding.targetLevel;
-  const placement = overview.onboarding.placementLevel;
+  const { startLevel, placementLevel: placement, targetBand, examDate, daysToExam } =
+    overview.onboarding;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -54,9 +55,32 @@ export default async function SettingsPage() {
               </div>
               <div className="mt-3 space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Cấp độ hướng tới</span>
+                  <span className="text-muted">Band mục tiêu</span>
                   <span className="font-semibold text-ink">
-                    {target ? `${target} · ${LEVEL_META[target].name}` : "Chưa chọn"}
+                    {targetBand !== null ? formatBand(targetBand) : "Chưa chọn"}
+                  </span>
+                </div>
+                <div className="flex items-start justify-between gap-4">
+                  <span className="text-muted">Ngày thi</span>
+                  <span className="text-right font-semibold text-ink">
+                    {examDate && daysToExam !== null ? (
+                      <>
+                        {formatDayKey(examDate)}
+                        <span className="block text-xs font-medium text-muted">
+                          {daysToExam < 0
+                            ? "Đã qua. Thêm ngày mới nếu bạn thi tiếp."
+                            : examCountdown(daysToExam)}
+                        </span>
+                      </>
+                    ) : (
+                      "Chưa có"
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted">Bắt đầu từ</span>
+                  <span className="font-semibold text-ink">
+                    {startLevel ? `${startLevel} · ${LEVEL_META[startLevel].name}` : "A1 (mặc định)"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -70,7 +94,7 @@ export default async function SettingsPage() {
                 href="/onboarding"
                 className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
               >
-                Thiết lập lại lộ trình
+                Đổi mục tiêu thi và cấp độ
                 <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
               </Link>
             </div>

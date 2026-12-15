@@ -30,6 +30,10 @@ export default async function HomePage() {
     ? motivation.review.dueVocab + motivation.review.dueQuestions
     : 0;
   const isGuest = !session?.user;
+  // Hết bài mới nhưng chưa học hết khoá: phần còn lại nằm dưới cấp độ bắt đầu.
+  const lessonsBelowStart = overview.nextLesson
+    ? 0
+    : overview.totalLessons - overview.completedLessons;
   const next = overview.nextLesson;
   const dailyPlan = getDailyPlan(overview);
   const currentDay = dailyPlan?.currentDay ?? null;
@@ -188,11 +192,14 @@ export default async function HomePage() {
                     park
                   </span>
                   <h2 className="display text-3xl text-ink">
-                    Bạn đã hoàn thành toàn bộ lộ trình!
+                    {lessonsBelowStart > 0
+                      ? `Bạn đã học hết bài từ ${overview.onboarding.startLevel} trở lên!`
+                      : "Bạn đã hoàn thành toàn bộ lộ trình!"}
                   </h2>
                   <p className="max-w-md text-sm text-muted">
-                    Hãy quay lại ôn tập những câu sai để giữ kiến thức thật
-                    chắc.
+                    {lessonsBelowStart > 0
+                      ? `Các cấp độ thấp hơn còn ${lessonsBelowStart} bài. Ôn lại câu sai trước, rồi chọn thêm bài trong lộ trình nếu muốn.`
+                      : "Hãy quay lại ôn tập những câu sai để giữ kiến thức thật chắc."}
                   </p>
                   <Link
                     href="/review"

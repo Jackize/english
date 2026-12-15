@@ -113,9 +113,14 @@ export default async function RoadmapPage({
 function NextLesson({ overview }: { overview: Awaited<ReturnType<typeof getOverview>> }) {
   const next = overview.nextLesson;
   if (!next) {
+    const left = overview.totalLessons - overview.completedLessons;
     return (
       <div className="mt-6 rounded-2xl border border-line bg-surface p-4 md:p-5">
-        <div className="text-xs font-semibold text-ink">Bạn đã hoàn thành toàn bộ lộ trình.</div>
+        <div className="text-xs font-semibold text-ink">
+          {left > 0
+            ? `Bạn đã học hết bài từ ${overview.onboarding.startLevel} trở lên. Các cấp độ thấp hơn còn ${left} bài.`
+            : "Bạn đã hoàn thành toàn bộ lộ trình."}
+        </div>
         <p className="mt-1 text-sm text-muted">
           Dành vài phút ôn lại từ vựng theo lịch giãn cách và những câu đã từng trả lời sai.
         </p>

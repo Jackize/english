@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { LEVEL_CODES } from "@/lib/curriculum";
+import { dayKey } from "@/lib/dates";
+import { BAND_OPTIONS, checkExamDate, dayKeyToUtc } from "@/lib/exam";
 import { readJson, requireUser, toErrorResponse } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { dailyGoalSchema } from "@/lib/settings";
@@ -8,8 +10,17 @@ import { dailyGoalSchema } from "@/lib/settings";
 const levelSchema = z.enum(LEVEL_CODES);
 
 const schema = dailyGoalSchema.extend({
-  targetLevel: levelSchema.nullable().optional(),
-  placementLevel: levelSchema.nullable().optional(),
+  startLevel: levelSchema,
+  /** Chỉ gửi khi người học vừa làm bài kiểm tra; không gửi thì giữ kết quả cũ. */
+  placementLevel: levelSchema.optional(),
+  targetBand: z
+    .number()
+    .refine((value) => (BAND_OPTIONS as readonly number[]).includes(value))
+    .nullable(),
+  examDate: z
+    .string()
+    .refine((value) => checkExamDate(value, dayKey(new Date())) === null)
+    .nullable(),
 });
 
 export async function POST(request: Request) {
@@ -24,8 +35,10 @@ export async function POST(request: Request) {
       data: {
         dailyGoalLessons: data.dailyGoalLessons,
         dailyGoalMinutes: data.dailyGoalMinutes,
-        targetLevel: data.targetLevel ?? null,
-        placementLevel: data.placementLevel ?? null,
+        startLevel: data.startLevel,
+        placementLevel: data.placementLevel,
+        targetBand: data.targetBand,
+        examDate: data.examDate ? dayKeyToUtc(data.examDate) : null,
         onboardedAt: new Date(),
       },
     });

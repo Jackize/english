@@ -26,6 +26,11 @@ model User {
   onboardedAt       DateTime?
   targetLevel       String?
   placementLevel    String?
+  /// Cấp độ bắt đầu người học đã chọn. Null: đi từ A1 như trước.
+  startLevel        String?
+  /// Band IELTS mục tiêu, bước 0.5. Chỉ để người học theo dõi.
+  targetBand        Float?
+  examDate          DateTime?        @db.Date
   createdAt         DateTime         @default(now())
   progress          LessonProgress[]
   attempts          QuizAttempt[]

@@ -1,4 +1,4 @@
-import type { LevelCode } from "./curriculum";
+import { levelsFromStart, type LevelCode } from "./curriculum";
 import { addDays, startOfToday } from "./dates";
 import type { LessonCard, LevelOverview, Overview, TopicGroup } from "./learning";
 
@@ -6,6 +6,9 @@ export type DailyTaskKind = "grammar" | "vocabulary";
 
 /** Share of grammar lessons in each day; the rest is vocabulary. */
 export const GRAMMAR_SHARE = 0.4;
+
+/** Số bài mỗi ngày người học chọn được khi thiết lập lộ trình. */
+export const PACE_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 export interface DailyTask {
   kind: DailyTaskKind;
@@ -225,7 +228,7 @@ export function buildDailyPlan(
 
 /**
  * Lấy kế hoạch của cấp độ được chọn. Nếu không truyền cấp độ, dùng cấp độ
- * đầu tiên còn bài chưa hoàn thành để "mục tiêu hôm nay" luôn có ý nghĩa.
+ * đầu tiên còn bài chưa hoàn thành, tính từ cấp độ bắt đầu của người học.
  */
 export function getDailyPlan(
   overview: Overview,
@@ -237,7 +240,9 @@ export function getDailyPlan(
     if (selected) return buildDailyPlan(selected, target);
   }
 
-  const levels = overview.levels.filter((level) => level.total > 0);
+  const levels = levelsFromStart(overview.levels, overview.onboarding.startLevel).filter(
+    (level) => level.total > 0,
+  );
   if (levels.length === 0) return null;
 
   const level = levels.find((row) => row.completed < row.total) ?? levels[levels.length - 1];

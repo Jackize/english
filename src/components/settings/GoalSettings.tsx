@@ -20,6 +20,9 @@ export function GoalSettings({
   const [minutes, setMinutes] = useState(initialMinutes);
   const [saving, setSaving] = useState(false);
 
+  // Thiết lập lộ trình lưu số phút thật của kế hoạch (vd. 32), có thể nằm ngoài các mốc.
+  const minuteOptions = [...new Set([...MINUTE_OPTIONS, initialMinutes])].sort((a, b) => a - b);
+
   const dirty = lessons !== initialLessons || minutes !== initialMinutes;
 
   async function save() {
@@ -86,7 +89,7 @@ export function GoalSettings({
           Thời gian mỗi ngày
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {MINUTE_OPTIONS.map((value) => (
+          {minuteOptions.map((value) => (
             <button
               key={value}
               type="button"

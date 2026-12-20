@@ -5,7 +5,14 @@ import type { NavKey } from "./navigation";
 
 export type { NavKey };
 
-export async function SiteHeader({ active }: { active?: NavKey }) {
+export async function SiteHeader({
+  active,
+  hideContinue = false,
+}: {
+  active?: NavKey;
+  /** Trang thiết lập lộ trình: bài tiếp theo chưa chốt, nên không mời học bài cũ. */
+  hideContinue?: boolean;
+}) {
   const session = await getSession();
   const user = session?.user ?? null;
   // Cả hai dùng chung getUserLearningState (React cache) với trang, nên không
@@ -27,7 +34,7 @@ export async function SiteHeader({ active }: { active?: NavKey }) {
             }
           : null
       }
-      continueLesson={continueLesson ? { id: continueLesson.id, title: continueLesson.title } : null}
+      continueLesson={continueLesson && !hideContinue ? { id: continueLesson.id, title: continueLesson.title } : null}
     />
   );
 }

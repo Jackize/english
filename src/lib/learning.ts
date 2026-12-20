@@ -1,6 +1,7 @@
 import { cache } from "react";
-import { getPlantStage, toLevelCode, type LevelCode } from "./curriculum";
-import { endOfToday, startOfToday } from "./dates";
+import { getPlantStage, levelsFromStart, toLevelCode, type LevelCode } from "./curriculum";
+import { dayKey, endOfToday, startOfToday } from "./dates";
+import { daysBetweenKeys, examDateToKey } from "./exam";
 import { prisma } from "./prisma";
 import { liveStreak } from "./streak";
 
@@ -70,6 +71,13 @@ export interface Overview {
     completed: boolean;
     targetLevel: LevelCode | null;
     placementLevel: LevelCode | null;
+    /** Cấp độ bắt đầu đã chọn; null thì kế hoạch đi từ A1. */
+    startLevel: LevelCode | null;
+    targetBand: number | null;
+    /** yyyy-mm-dd */
+    examDate: string | null;
+    /** Số ngày tới kỳ thi, âm khi ngày thi đã qua. */
+    daysToExam: number | null;
   };
   counts: {
     grammar: { total: number; completed: number };
@@ -195,6 +203,9 @@ export const getUserLearningState = cache(async (userId: string) => {
         onboardedAt: true,
         targetLevel: true,
         placementLevel: true,
+        startLevel: true,
+        targetBand: true,
+        examDate: true,
       },
     }),
     prisma.$queryRaw<{ count: bigint }[]>`
@@ -327,8 +338,10 @@ export const getOverview = cache(async (userId?: string, levelCode?: LevelCode):
   });
 
   // Tìm bài chưa hoàn thành đầu tiên theo thứ tự level/track, tránh build mảng lớn.
+  const startLevel = toLevelCode(user?.startLevel);
+  const examDate = examDateToKey(user?.examDate ?? null);
   let nextPair: { lesson: LessonCard; level: LevelOverview } | null = null;
-  for (const level of levelOverviews) {
+  for (const level of levelsFromStart(levelOverviews, startLevel)) {
     for (const lesson of [...level.grammar.lessons, ...level.vocabulary.lessons]) {
       if (!lesson.completed) {
         nextPair = { lesson, level };
@@ -395,6 +408,10 @@ export const getOverview = cache(async (userId?: string, levelCode?: LevelCode):
       completed: Boolean(user?.onboardedAt),
       targetLevel: toLevelCode(user?.targetLevel),
       placementLevel: toLevelCode(user?.placementLevel),
+      startLevel,
+      targetBand: user?.targetBand ?? null,
+      examDate,
+      daysToExam: examDate ? daysBetweenKeys(dayKey(today), examDate) : null,
     },
     counts: {
       grammar: { total: grammarTotal, completed: grammarCompleted },
@@ -448,7 +465,7 @@ export const getContinueLesson = cache(async (userId?: string) => {
     state.progressRows.filter((row) => row.completed).map((row) => row.lessonId),
   );
 
-  for (const level of levels) {
+  for (const level of levelsFromStart(levels, toLevelCode(state.user?.startLevel))) {
     for (const lesson of level.lessons) {
       if (!completed.has(lesson.id)) return toContinue({ lesson, level });
     }

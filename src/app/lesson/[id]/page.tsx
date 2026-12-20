@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { getLessonForLearner } from "@/lib/learning";
+import { FLASHCARD_SIZE_COOKIE, parseFlashcardSize } from "@/lib/flashcard-size";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import dynamic from "next/dynamic";
@@ -38,9 +40,13 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   // Bài từ vựng học dạng flashcard tập trung: ẩn header/footer để tránh xao
   // nhãng, chỉ giữ nút back + nội dung flashcard/bài tập.
   const isVocabulary = lesson.track === "vocabulary";
+  const flashcardSize = parseFlashcardSize((await cookies()).get(FLASHCARD_SIZE_COOKIE)?.value);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div
+      className="flex min-h-screen flex-col"
+      data-flashcard-size={isVocabulary ? flashcardSize : undefined}
+    >
       {!isVocabulary ? <SiteHeader active="grammar" /> : null}
       <main className="flex-1">
         <LessonExperience lesson={lesson} canSave={Boolean(session?.user)} />

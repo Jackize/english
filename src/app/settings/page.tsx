@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getOverview } from "@/lib/learning";
 import { getLearnedVocabularyCount } from "@/lib/vocab-review";
 import { LEVEL_META } from "@/lib/curriculum";
+import { FLASHCARD_SIZE_COOKIE, parseFlashcardSize } from "@/lib/flashcard-size";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { FlashcardSizeSettings } from "@/components/settings/FlashcardSizeSettings";
 import { GoalSettings } from "@/components/settings/GoalSettings";
 import { ResetProgressCard } from "@/components/settings/ResetProgressCard";
 
@@ -21,6 +24,7 @@ export default async function SettingsPage() {
     getOverview(session.user.id),
     getLearnedVocabularyCount(session.user.id),
   ]);
+  const flashcardSize = parseFlashcardSize((await cookies()).get(FLASHCARD_SIZE_COOKIE)?.value);
   const target = overview.onboarding.targetLevel;
   const placement = overview.onboarding.placementLevel;
 
@@ -42,10 +46,13 @@ export default async function SettingsPage() {
         </section>
 
         <section className="mx-auto grid w-full max-w-[1120px] gap-5 px-5 pb-5 md:px-8 lg:grid-cols-[1fr_340px]">
-          <GoalSettings
-            initialLessons={overview.dailyGoal.targetLessons}
-            initialMinutes={overview.dailyGoal.targetMinutes}
-          />
+          <div className="space-y-5">
+            <GoalSettings
+              initialLessons={overview.dailyGoal.targetLessons}
+              initialMinutes={overview.dailyGoal.targetMinutes}
+            />
+            <FlashcardSizeSettings initialSize={flashcardSize} />
+          </div>
 
           <aside className="space-y-4">
             <div className="card p-5">

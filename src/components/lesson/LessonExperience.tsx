@@ -217,7 +217,7 @@ export function LessonExperience({
     <div>
       {isVocabulary ? (
         <header className="border-b border-line bg-surface">
-          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-5 py-4">
+          <div className="mx-auto flex w-full max-w-3xl items-center px-5 py-4">
             <Link
               href={
                 lesson.topic
@@ -229,7 +229,6 @@ export function LessonExperience({
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
               {lesson.topic?.name ?? "Từ vựng"}
             </Link>
-            <span className="hidden text-xs text-muted sm:inline">{lesson.vocab.length} từ</span>
           </div>
         </header>
       ) : (
@@ -370,7 +369,7 @@ export function LessonExperience({
 
       <div
         className={`mx-auto w-full px-5 py-8 md:py-10 ${
-          isVocabulary ? "max-w-2xl" : "max-w-[1120px] md:px-8"
+          isVocabulary ? "max-w-3xl" : "max-w-[1120px] md:px-8"
         }`}
       >
         {isVocabulary ? (

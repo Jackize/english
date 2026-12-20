@@ -9,6 +9,46 @@ import { useReturnTarget } from "@/components/layout/ReturnTarget";
 import { speakEnglish } from "@/lib/speech";
 import { buildExercises, type ExerciseWord } from "@/lib/flashcard-exercises";
 
+// Tô đậm từ đang học trong câu ví dụ (kể cả dạng thêm s/es/ed/ing).
+function ExampleSentence({ text, word }: { text: string; word: string }) {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`\\b(${escaped}(?:s|es|d|ed|ing)?)\\b`, "i"));
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <strong key={index} className="font-bold text-brand">
+            {part}
+          </strong>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+function ListenButton({ word }: { word: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Nghe ${word}`}
+      title="Nghe lại (Shift)"
+      onClick={(event) => {
+        event.stopPropagation();
+        // Bấm bằng chuột thì trả focus lại, để Enter vẫn là "bước tiếp theo".
+        if (event.detail > 0) event.currentTarget.blur();
+        speakEnglish(word);
+      }}
+      className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition-colors hover:bg-brand hover:text-white"
+    >
+      <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+        volume_up
+      </span>
+    </button>
+  );
+}
+
 export function VocabFlashcards({
   vocab,
   lessonId,
@@ -106,7 +146,9 @@ export function VocabFlashcards({
 
   function next() {
     if (stage === "card") {
-      goToExercise();
+      // Luôn cho xem nghĩa trước, rồi mới sang bài tập.
+      if (flipped) goToExercise();
+      else setFlipped(true);
       return;
     }
     if (!checked) {
@@ -126,7 +168,7 @@ export function VocabFlashcards({
     setChecked(false);
   }
 
-  // Bàn phím: Space lật thẻ, Enter sang bước kế tiếp / từ tiếp theo.
+  // Bàn phím: Space lật thẻ, Enter đi từng bước: xem nghĩa, làm bài, từ tiếp theo.
   const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
 
   useEffect(() => {
@@ -175,6 +217,11 @@ export function VocabFlashcards({
       }
 
       if (event.key === "Enter") {
+        // Giữ phím Enter không được lướt qua phần nghĩa.
+        if (event.repeat) {
+          event.preventDefault();
+          return;
+        }
         if (inField) {
           // Trong ô điền từ, Enter nộp đáp án rồi chuyển sang từ tiếp theo.
           if (exercise.kind === "fill") {
@@ -183,6 +230,12 @@ export function VocabFlashcards({
           }
           return;
         }
+        // Nút hoặc link đang focus thì để Enter bấm chính nó, trừ đáp án đã
+        // chọn: lúc đó Enter là kiểm tra / sang từ tiếp theo.
+        const choice = target?.dataset?.choice;
+        const choiceSettled =
+          choice !== undefined && (checked || Number(choice) === selected);
+        if (onControl && !choiceSettled) return;
         event.preventDefault();
         next();
       }
@@ -245,17 +298,8 @@ export function VocabFlashcards({
   return (
     <div className="space-y-5">
       <div>
-        <div className="flex items-center justify-between text-[11px] font-semibold text-muted">
-          <span>
-            Từ {index + 1}/{vocab.length}
-          </span>
-          <span>
-            {stage === "card"
-              ? flipped
-                ? "Bấm \"Làm bài tập\" để tiếp tục · Shift để nghe lại"
-                : "Bấm thẻ để lật · Shift để nghe lại"
-              : "Bấm nút để tiếp tục · Shift để nghe lại"}
-          </span>
+        <div className="text-sm font-semibold tabular-nums text-muted">
+          {index + 1}/{vocab.length}
         </div>
         <ProgressBar
           value={((index + (stage === "quiz" ? 1 : 0)) / vocab.length) * 100}
@@ -269,101 +313,74 @@ export function VocabFlashcards({
             className="flashcard-inner"
             style={{ transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
             onClick={() => setFlipped((value) => !value)}
-            role="button"
-            tabIndex={0}
-            aria-label="Lật thẻ từ vựng"
           >
-            <div className="flashcard-face card flex min-h-[340px] flex-col items-center justify-center gap-4 p-8 text-center md:min-h-[380px] md:p-10">
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-                <span className="material-symbols-outlined text-[15px]">auto_stories</span>
-                Từ vựng
-              </div>
-              <div className="display text-4xl leading-tight text-ink md:text-5xl">
+            <div
+              inert={flipped}
+              className="flashcard-face card flex min-h-[400px] flex-col items-center justify-center gap-6 p-6 text-center md:min-h-[480px] md:p-12"
+            >
+              <div className="display max-w-full break-words text-4xl leading-tight text-ink md:text-7xl">
                 {entry.word}
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {entry.wordForm ? (
-                  <span className="rounded-md bg-surface-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
-                    {entry.wordForm}
-                  </span>
+              <div className="flex items-center justify-center gap-3">
+                {entry.ipa ? (
+                  <span className="text-xl text-muted md:text-2xl">{entry.ipa}</span>
                 ) : null}
-                {entry.ipa ? <span className="text-sm text-muted">{entry.ipa}</span> : null}
+                <ListenButton word={entry.word} />
               </div>
               <button
                 type="button"
-                aria-label={`Nghe ${entry.word}`}
                 onClick={(event) => {
                   event.stopPropagation();
-                  speakEnglish(entry.word);
+                  setFlipped(true);
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand transition-colors hover:bg-brand hover:text-white"
-              >
-                <span className="material-symbols-outlined text-[20px]">volume_up</span>
-              </button>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setFlipped((value) => !value);
-                }}
-                className="btn-primary mt-1 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+                className="btn-primary mt-4 rounded-full px-8 py-3.5 text-lg font-semibold"
               >
                 Xem nghĩa
-                <span className="material-symbols-outlined text-[18px]">sync_alt</span>
               </button>
-              <p className="text-xs text-muted">
-                Bấm thẻ hoặc nút để xem nghĩa.
-              </p>
             </div>
 
-            <div className="flashcard-face flashcard-face--back card flex min-h-[340px] flex-col items-center justify-center gap-4 p-8 text-center md:min-h-[380px] md:p-10">
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-brand">
-                <span className="material-symbols-outlined text-[15px]">translate</span>
-                Nghĩa
+            <div
+              inert={!flipped}
+              className="flashcard-face flashcard-face--back card flex min-h-[400px] flex-col items-center justify-center gap-6 p-6 text-center md:min-h-[480px] md:p-12"
+            >
+              <div className="flex items-center justify-center gap-3">
+                <span className="text-2xl font-semibold text-ink md:text-3xl">{entry.word}</span>
+                <ListenButton word={entry.word} />
               </div>
-              <div className="display text-3xl leading-tight text-brand md:text-4xl">
+              <div className="display max-w-full break-words text-4xl leading-tight text-brand md:text-6xl">
                 {entry.meaningVi}
               </div>
-              {entry.meaningEn ? (
-                <p className="text-sm text-muted">{entry.meaningEn}</p>
-              ) : null}
               {entry.example ? (
-                <p className="max-w-lg text-sm italic leading-relaxed text-muted">
-                  “{entry.example}”
+                <p className="max-w-xl text-balance text-xl leading-relaxed text-ink md:text-2xl">
+                  <ExampleSentence text={entry.example} word={entry.word} />
                 </p>
               ) : null}
-              <p className="text-xs text-muted">Bấm nút bên dưới để làm bài tập.</p>
+              {entry.meaningEn ? (
+                <p className="max-w-xl text-balance text-lg leading-relaxed text-muted md:text-xl">
+                  {entry.meaningEn}
+                </p>
+              ) : null}
               <button
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
                   goToExercise();
                 }}
-                className="btn-primary mt-1 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+                className="btn-primary mt-2 rounded-full px-8 py-3.5 text-lg font-semibold"
               >
                 Làm bài tập
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
             </div>
           </div>
         </div>
       ) : (
         <div className="card p-6 md:p-8">
-          <div className="flex items-center justify-between">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
-              {exercise.kind === "mcq" ? "Trắc nghiệm" : "Điền vào chỗ trống"}
-            </div>
-            <span className="text-[11px] text-muted">
-              {exercise.kind === "mcq" ? "Chọn nghĩa đúng" : "Gõ từ tiếng Anh"}
-            </span>
-          </div>
-
           {exercise.kind === "mcq" ? (
             <>
-              <h2 className="display mt-4 text-3xl leading-snug text-ink md:text-4xl">
+              <h2 className="display break-words text-4xl leading-snug text-ink md:text-5xl">
                 {exercise.word}
               </h2>
-              <div className="mt-5 space-y-2.5">
+              <div className="mt-6 space-y-3">
                 {exercise.choices.map((choice, choiceIndex) => {
                   const isCorrectChoice = choiceIndex === exercise.correctIndex;
                   const isPicked = selected === choiceIndex;
@@ -380,11 +397,13 @@ export function VocabFlashcards({
                     <button
                       key={choiceIndex}
                       type="button"
+                      data-choice={choiceIndex}
+                      aria-pressed={isPicked}
                       onClick={() => choose(choiceIndex)}
-                      className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all ${tone}`}
+                      className={`flex w-full items-center gap-3 rounded-xl border px-4 py-4 text-left transition-all ${tone}`}
                     >
                       <span
-                        className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                        className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                           checked && isCorrectChoice
                             ? "bg-brand text-white"
                             : checked && isPicked
@@ -394,7 +413,7 @@ export function VocabFlashcards({
                       >
                         {choiceIndex + 1}
                       </span>
-                      <span className="text-sm text-ink">{choice}</span>
+                      <span className="text-lg text-ink md:text-xl">{choice}</span>
                       {checked && isCorrectChoice ? (
                         <span className="material-symbols-outlined ml-auto text-[18px] text-brand">
                           check_circle
@@ -407,74 +426,59 @@ export function VocabFlashcards({
             </>
           ) : (
             <>
-              <h2 className="display mt-4 text-3xl leading-snug text-ink md:text-4xl">
+              <h2 className="display break-words text-4xl leading-snug text-ink md:text-5xl">
                 {exercise.meaningVi}
               </h2>
               {exercise.blank ? (
-                <p className="mt-2 text-sm italic leading-relaxed text-muted">
-                  “{exercise.blank}”
-                </p>
+                <p className="mt-3 text-xl leading-relaxed text-ink md:text-2xl">{exercise.blank}</p>
               ) : null}
               <input
                 ref={inputRef}
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
                 autoFocus
+                readOnly={checked}
+                aria-label="Từ tiếng Anh"
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
                 placeholder="Gõ từ tiếng Anh..."
-                className="mt-4 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink outline-none transition-colors placeholder:text-muted/60 focus:border-brand"
+                className="mt-6 w-full rounded-xl border border-line bg-surface px-4 py-4 text-xl text-ink outline-none transition-colors placeholder:text-muted/60 focus:border-brand"
               />
             </>
           )}
 
           {checked ? (
             <div
-              className={`mt-4 flex items-start gap-2.5 rounded-xl p-4 ${
+              role="status"
+              className={`mt-5 flex items-start gap-2.5 rounded-xl p-4 ${
                 isCorrect ? "bg-brand-soft text-brand" : "bg-[#fde8e6] text-danger"
               }`}
             >
-              <span className="material-symbols-outlined mt-0.5 text-[18px]">
+              <span className="material-symbols-outlined mt-0.5 text-[24px]" aria-hidden="true">
                 {isCorrect ? "check_circle" : "cancel"}
               </span>
-              <div className="text-sm leading-relaxed">
+              <div className="text-lg leading-relaxed">
                 {isCorrect ? (
                   "Chính xác!"
                 ) : (
                   <>
-                    Chưa đúng. Đáp án: <strong>{exercise.word}</strong>: {exercise.meaningVi}
-                    {exercise.kind === "fill" && exercise.example ? (
-                      <span className="mt-1 block text-xs italic">“{exercise.example}”</span>
-                    ) : null}
+                    Chưa đúng, đáp án là{" "}
+                    <strong>{exercise.kind === "mcq" ? exercise.meaningVi : exercise.word}</strong>
                   </>
                 )}
               </div>
             </div>
           ) : null}
 
-          <div className="mt-6 flex items-center justify-between gap-3">
-            <span className="text-[11px] text-muted">
-              {checked
-                ? isLast
-                  ? "Đã xong từ cuối cùng."
-                  : "Bấm nút để sang từ tiếp theo."
-                : canSubmit
-                  ? "Bấm nút để kiểm tra đáp án."
-                  : exercise.kind === "mcq"
-                    ? "Bấm 1–4 để chọn đáp án."
-                    : "Gõ đáp án rồi bấm Kiểm tra."}
-            </span>
+          <div className="mt-6 flex justify-end">
             <button
               type="button"
               onClick={next}
               disabled={!checked && !canSubmit}
-              className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn-primary w-full rounded-full px-8 py-3.5 text-lg font-semibold disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
             >
               {checked ? (isLast ? "Hoàn thành" : "Từ tiếp theo") : "Kiểm tra"}
-              <span className="material-symbols-outlined text-[18px]">
-                {checked ? (isLast ? "check" : "arrow_forward") : "check"}
-              </span>
             </button>
           </div>
         </div>

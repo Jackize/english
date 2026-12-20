@@ -262,6 +262,34 @@ footer summary:focus-visible {
   animation: rise 0.35s ease-out both;
 }
 
+/* Cỡ chữ flashcard (chọn ở trang Cài đặt). Đổi thang chữ của Tailwind trong
+   phạm vi trang nên mọi class text-* bên trong tự theo. "medium" là thang gốc.
+   text-xl của cỡ nhỏ không được dưới 1rem: ô nhập dùng nó, nhỏ hơn thì iOS tự
+   phóng to trang khi focus. */
+[data-flashcard-size="small"] {
+  --text-sm: 0.8125rem;
+  --text-lg: 1rem;
+  --text-xl: 1.0625rem;
+  --text-2xl: 1.1875rem;
+  --text-3xl: 1.5rem;
+  --text-4xl: 1.75rem;
+  --text-5xl: 2.25rem;
+  --text-6xl: 2.75rem;
+  --text-7xl: 3.25rem;
+}
+
+[data-flashcard-size="large"] {
+  --text-sm: 1rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.875rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 2.625rem;
+  --text-5xl: 3.75rem;
+  --text-6xl: 4.5rem;
+  --text-7xl: 5.5rem;
+}
+
 /* Flashcard 3D flip (học từ vựng). */
 .flashcard-scene {
   perspective: 1600px;
